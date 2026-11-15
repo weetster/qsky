@@ -24,59 +24,35 @@ BlackBerry 10.2.1 and later can install `.apk` files directly.
 **Step 1: TLS test app.** The `tlstest` module is a one-screen app that checks
 whether the Q10 can reach Bluesky over HTTPS. Nothing else is built yet.
 
-### Current status (2026-11-15)
+### Current status (2026-11-14)
 
-- The `tlstest` APK builds on GitHub Actions
-  ([run 1](https://github.com/weetster/qsky/actions/runs/43668780482), artifact
-  `qsky-tlstest-apk`).
-- **On the Q10 it fails with "Unable to install this app."** BB10 rejected the
-  package before the app ever ran, so the TLS checks haven't run yet.
-- APK inspected (2026-11-14, CI run 43675419503, build-tools 36.0.0):
-  - `apksigner verify`: passes for minSdk 17. Signed v1 + v2 (no v3/v4) with
-    the Android debug key. Two `META-INF/` files are **not covered by the v1
-    signature**: `com/android/build/gradle/app-metadata.properties` and
-    `version-control-info.textproto`.
-  - `aapt2 dump badging`: `minSdkVersion 17`, `targetSdkVersion 17`, one
-    launcher activity, framework Holo theme. **No app icon** (`icon=''`).
-    `native-code: 'armeabi-v7a' 'x86'`.
-  - `unzip -l`: resource paths are shortened by AGP (`res/v9.xml` instead of
-    `res/layout/activity_main.xml`). Native libs are stored uncompressed under
-    `lib/`. `zipalign -c 4` passes.
+- **The `tlstest` APK installs and runs on the Q10.** The checks ran. Their
+  results haven't been recorded here yet.
+- The Q10 has no email or SMS set up, so the app can now save the report to
+  the shared Downloads folder (**W**) for copying off over USB/SMB.
 
-**Fix attempt 1 (2026-11-14, CI run 43675997028):** adds a launcher icon,
-leaves the VCS info file out, strips `app-metadata.properties` in CI, keeps
-normal `res/` paths, and signs v1 + v2 with the committed test key. `apksigner`
-now gives no warnings. Not yet tried on the Q10. If it still fails, try the
-remaining items below (v1-only signing, then no native libs).
+#### Solved: "Unable to install this app"
 
-Suspected causes, roughly in order of likelihood:
+The first build (CI run 43668780482) was rejected by BB10 before it ran.
+`apksigner verify` and `aapt2 dump badging` showed a valid APK for Android 4.2
+with three oddities. Fixing all three at once made it install, so it's not yet
+known which one BB10 objected to:
 
-0. **Things the inspection turned up.** Each is harmless on real Android 4.2,
-   but BB10's APK-to-BAR converter may be stricter:
-   - No launcher icon. BB10 builds its home-screen entry from it.
-   - Unsigned files in `META-INF/`. Remove with `vcsInfo { include false }`
-     and `packaging.resources.excludes`.
-   - Shortened resource paths. Turn off with
-     `android.enableResourceOptimizations=false`.
-1. **Signature format.** AGP 8 signs with APK Signature Scheme v1 + v2 (maybe
-   v3). BB10 converts APKs to its own BAR format and may not cope with the
-   newer schemes. Try **v1-only** signing (`enableV1Signing true`, v2/v3/v4
-   `false`).
-2. **Native libraries.** The APK includes Conscrypt's `.so` files for
-   `armeabi-v7a` and `x86`. BB10's converter may reject them, or reject the x86
-   copy. Try a build with no native libraries, and one with `armeabi-v7a` only.
-3. **minSdk.** `minSdk 17` assumes the runtime reports API 17. If it reports
-   less, install fails. Try a minimal "hello" APK with `minSdk 14` that shows
-   `Build.VERSION.SDK_INT` and `Build.CPU_ABI`.
-4. **Phone settings.** Check that BB10 allows installing apps from other
-   sources, and try turning off "Inspect apps before installing." Also check
-   whether any other APK installs on this Q10.
+- **No launcher icon** (`icon=''`). Now in `res/drawable-*/ic_launcher.png`.
+- **Files in `META-INF/` not covered by the v1 signature:**
+  `version-control-info.textproto` (now off via `vcsInfo { include false }`)
+  and `com/android/build/gradle/app-metadata.properties` (AGP always adds it;
+  `scripts/build-tlstest.sh` deletes it and re-signs).
+- **Shortened resource paths** (`res/v9.xml` instead of
+  `res/layout/activity_main.xml`). Now off via
+  `android.enableResourceOptimizations=false` in `gradle.properties`.
 
-Planned next step: have CI build a small set of APKs that each change one of
-the above (hello v1-only, hello v1+v2, tlstest v1-only, tlstest without native
-libs). It should also print `aapt2 dump badging`, `apksigner verify -v`, and
-`unzip -l` for each into the build log, then try each APK on the Q10. Use one
-committed test keystore for all of them so builds can update each other.
+Things that were fine and are unchanged: v1 + v2 signing (no v3/v4), native
+libs for `armeabi-v7a` and `x86` (compressed, `extractNativeLibs=true`),
+`minSdk`/`targetSdk` 17, debug-style self-signed key.
+
+Keep these in mind for the real app: give it an icon, and build it through the
+same strip-and-re-sign script.
 
 ## Why HTTPS is the first hurdle
 
@@ -127,7 +103,9 @@ it's wrong), the stock TLS protocols and ciphers, and whether Conscrypt's
 native library loaded.
 
 Keyboard: **R** runs the checks, **C** copies the report, **S** shares it (by
-email, for example).
+email, for example), **W** saves it to the shared Downloads folder as
+`qsky-tls-report-<date>-<time>.txt`. Over USB/SMB that's the `downloads`
+folder in the `media` share.
 
 ### Getting the APK
 
@@ -140,15 +118,20 @@ Every push to `main` builds the APK with GitHub Actions:
 To build locally with the Android SDK installed:
 
 ```sh
-./gradlew :tlstest:assembleRelease
-# tlstest/build/outputs/apk/release/tlstest-release.apk
+scripts/build-tlstest.sh
+# dist/qsky-tlstest.apk
 ```
 
-The release APK is signed with a test key committed at
-`tlstest/qsky-test.keystore` (password `android`), so every build has the same
-signature and can install over the previous one. CI also strips AGP's unsigned
-`META-INF/com/android/build/gradle/app-metadata.properties` and re-signs, so a
-local build still contains that file.
+The script is what CI runs. It builds with Gradle, deletes AGP's unsigned
+`META-INF/com/android/build/gradle/app-metadata.properties`, re-signs
+(v1 + v2), and prints `apksigner verify`, `aapt2 dump badging` and `unzip -l`.
+It uses `$ANDROID_HOME`, defaulting to `~/Android/Sdk`, and needs `python3`.
+Don't install the raw `./gradlew` output on the Q10; it still has the
+unsigned file.
+
+The APK is signed with a test key committed at `tlstest/qsky-test.keystore`
+(password `android`), so every build has the same signature and can install
+over the previous one.
 
 ### Installing on the Q10
 
@@ -156,7 +139,8 @@ local build still contains that file.
    USB from Linux, see [Copying files to the Q10 over USB](#copying-files-to-the-q10-over-usb).
 2. Open it from the File Manager to install.
 3. Make sure the phone's date and time are correct.
-4. Open **QSky TLS Test**, press **R**, then **S** to send yourself the report.
+4. Open **QSky TLS Test** and press **R**. Then press **W** to save the report
+   to Downloads (or **S** to send it, if the phone has email set up).
 
 ### Copying files to the Q10 over USB
 
@@ -306,6 +290,7 @@ Unauthenticated reads can use `https://public.api.bsky.app`.
 ## Repository layout
 
 ```
+scripts/build-tlstest.sh      Builds, strips, re-signs and inspects the APK
 tlstest/                      TLS test app (module)
   src/main/java/app/qsky/net/   Networking code to reuse in the real app
   src/main/java/app/qsky/tlstest/  Test screen and checks

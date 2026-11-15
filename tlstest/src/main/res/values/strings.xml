@@ -4,5 +4,6 @@
     <string name="run">Run (R)</string>
     <string name="copy">Copy (C)</string>
     <string name="share">Share (S)</string>
-    <string name="intro">Checks whether this device can reach Bluesky over HTTPS. Press R to run, C to copy the report, S to share it.</string>
+    <string name="save">Save (W)</string>
+    <string name="intro">Checks whether this device can reach Bluesky over HTTPS. Press R to run, C to copy the report, S to share it, W to save it to Downloads.</string>
 </resources>

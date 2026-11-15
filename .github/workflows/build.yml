@@ -18,35 +18,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build TLS test APK
-        run: ./gradlew --no-daemon :tlstest:assembleRelease
-
-      - name: Rename APK
-        run: |
-          mkdir -p dist
-          cp tlstest/build/outputs/apk/release/tlstest-release.apk dist/qsky-tlstest.apk
-          ls -la dist
-
-      - name: Strip unsigned AGP metadata and re-sign
-        run: |
-          # AGP adds this file outside the v1 signature; BB10 may reject it.
-          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          zip -d dist/qsky-tlstest.apk 'META-INF/com/android/build/gradle/app-metadata.properties'
-          "$BT/zipalign" -f -p 4 dist/qsky-tlstest.apk dist/aligned.apk
-          "$BT/apksigner" sign --ks tlstest/qsky-test.keystore --ks-pass pass:android \
-            --ks-key-alias qskytest --key-pass pass:android \
-            --v1-signing-enabled true --v2-signing-enabled true \
-            --v3-signing-enabled false --v4-signing-enabled false \
-            --out dist/qsky-tlstest.apk dist/aligned.apk
-          rm dist/aligned.apk dist/*.idsig 2>/dev/null || true
-
-      - name: Inspect APK
-        run: |
-          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          APK=dist/qsky-tlstest.apk
-          "$BT/apksigner" verify -v --min-sdk-version 17 "$APK"
-          "$BT/aapt2" dump badging "$APK"
-          unzip -l "$APK"
+      - name: Build, strip, re-sign and inspect APK
+        run: scripts/build-tlstest.sh
 
       - uses: actions/upload-artifact@v4
         with:
