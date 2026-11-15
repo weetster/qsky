@@ -1,10 +1,10 @@
-# qsky
+# QSky
 
 A Bluesky client for the **BlackBerry Q10**, packaged as an Android APK that runs
 in the BlackBerry 10 Android runtime.
 
 As of late 2026 there's no known Bluesky client for BlackBerry 10, and none for
-Android 4.x either. qsky aims to fill that gap for the fun of it.
+Android 4.x either. QSky aims to fill that gap for the fun of it.
 
 ## Target device
 
@@ -21,7 +21,83 @@ BlackBerry 10.2.1 and later can install `.apk` files directly.
 
 ## Status
 
-Early planning. Nothing is built yet.
+**Step 1: TLS test app.** The `tlstest` module is a one-screen app that checks
+whether the Q10 can reach Bluesky over HTTPS. Nothing else is built yet.
+
+## Why HTTPS is the first hurdle
+
+Checks against Bluesky's servers in November 2026 found:
+
+| Host | Used for | Certificate chains to | Accepts Android 4.2's ciphers? |
+|---|---|---|---|
+| `bsky.social` | Login | Amazon Root CA 1 (via Starfield G2) | **No.** Only TLS 1.2 ECDHE + AES-GCM |
+| `public.api.bsky.app` | Public reads | ISRG Root X1 (Let's Encrypt) | Yes (CBC suites accepted) |
+
+Android 4.2 has three problems here:
+
+1. **TLS 1.2 is off by default.** It has to be turned on per socket.
+2. **No AES-GCM cipher suites.** These arrived in Android 5.0, so `bsky.social`
+   rejects the device's own TLS stack no matter what.
+3. **Stale root certificates.** The device's trust store is from about 2014
+   and lacks the roots these hosts chain to.
+
+QSky's answer:
+
+- Bundle **Conscrypt 2.5.2**, the last release that supports Android 4.x (2.6+
+  need API 21). It brings its own BoringSSL with modern ciphers. BB10 10.2.1
+  supports native code, and Conscrypt includes an ARMv7 build.
+- Turn on TLS 1.2 on every socket.
+- Ship current root certificates in `assets/certs/` and trust them alongside
+  the system store. Certificate checks stay fully on.
+
+## The TLS test app
+
+`tlstest` tries three setups against every Bluesky host QSky will need:
+
+| Mode | What it is |
+|---|---|
+| Conscrypt + bundled roots | The planned approach. Expected to pass. |
+| Stock TLS 1.2 + bundled roots | Device TLS with 1.2 turned on. Expected to fail on `bsky.social`. |
+| Stock defaults | An unmodified client, as a baseline. |
+
+Hosts checked, in order. Later ones are discovered from earlier responses.
+
+1. **AppView:** `public.api.bsky.app` (profile of `bsky.app`)
+2. **Entryway:** `bsky.social` (`describeServer`)
+3. **PLC directory:** `plc.directory` (resolves the DID to its server)
+4. **PDS:** the server found in step 3 (`_health`)
+5. **CDN:** the avatar image URL from step 1
+
+The report also lists the device model, Android version, clock (TLS fails if
+it's wrong), the stock TLS protocols and ciphers, and whether Conscrypt's
+native library loaded.
+
+Keyboard: **R** runs the checks, **C** copies the report, **S** shares it (by
+email, for example).
+
+### Getting the APK
+
+Every push to `main` builds the APK with GitHub Actions:
+
+1. Open the repo's **Actions** tab, then the latest **Build APK** run.
+2. Download the **qsky-tlstest-apk** artifact (a zip containing
+   `qsky-tlstest.apk`).
+
+To build locally with the Android SDK installed:
+
+```sh
+./gradlew :tlstest:assembleRelease
+# tlstest/build/outputs/apk/release/tlstest-release.apk
+```
+
+The release APK is signed with the debug key so it can be sideloaded.
+
+### Installing on the Q10
+
+1. Copy the APK to the Q10 (USB, email attachment, or browser download).
+2. Open it from the File Manager to install.
+3. Make sure the phone's date and time are correct.
+4. Open **QSky TLS Test**, press **R**, then **S** to send yourself the report.
 
 ## Planned features
 
@@ -36,12 +112,9 @@ Early planning. Nothing is built yet.
 
 - **Language and UI:** Java with plain Android framework widgets. No AndroidX,
   since current releases need a newer API level.
-- **Networking:** OkHttp 3.12.x, the last line that supports old Android.
+- **Networking:** OkHttp 3.12.x (the last line that supports old Android) on top
+  of Conscrypt 2.5.2.
 - **JSON:** the built-in `org.json`.
-- **TLS:** Android 4.2 supports TLS 1.2 but doesn't turn it on by default, and
-  its trusted root certificates date from around 2014. qsky turns on TLS 1.2
-  itself and ships current root certificates (ISRG Root X1, Google Trust
-  Services) inside the app.
 - **Auth:** `com.atproto.server.createSession` with an app password. Bluesky's
   OAuth login needs DPoP and a modern browser, which this device can't provide.
 
@@ -64,15 +137,15 @@ session's `didDoc`).
 
 Unauthenticated reads can use `https://public.api.bsky.app`.
 
-## Installing on the Q10
+## Repository layout
 
-Once there's a build:
-
-1. Build the APK.
-2. Copy it to the Q10 (USB, email, or download through the browser).
-3. Open it from the File Manager to install.
-4. In Bluesky (on any device), go to **Settings → Privacy and security → App
-   passwords**, create one, and use it to log in to qsky.
+```
+tlstest/                      TLS test app (module)
+  src/main/java/app/qsky/net/   Networking code to reuse in the real app
+  src/main/java/app/qsky/tlstest/  Test screen and checks
+  src/main/assets/certs/        Bundled root certificates (PEM)
+.github/workflows/build.yml   Builds the APK on every push to main
+```
 
 ## References
 
@@ -80,3 +153,4 @@ Once there's a build:
 - AT Protocol specs: https://atproto.com/specs
 - BB10 Android runtime announcement:
   https://devblog.blackberry.com/2013/11/the-blackberry-runtime-for-android-apps-just-got-a-whole-lot-sweeter
+- Conscrypt: https://github.com/google/conscrypt

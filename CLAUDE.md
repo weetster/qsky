@@ -10,9 +10,26 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-qsky is a Bluesky client for the BlackBerry Q10 (BlackBerry OS 10.2.1.3247),
+QSky is a Bluesky client for the BlackBerry Q10 (BlackBerry OS 10.2.1.3247),
 delivered as an Android APK that runs in the BB10 Android runtime. See
 `README.md` for the full plan.
+
+## Naming
+
+- In prose, docs, and UI text, the name is **QSky** (capital Q, capital S).
+- Use lowercase `qsky` only in code identifiers, package names (`app.qsky.*`),
+  file names, and the repository name.
+
+## Layout and build
+
+- `tlstest/` is the TLS test app module. Shared networking code lives in
+  `app.qsky.net` so the real app can reuse it.
+- GitHub Actions (`.github/workflows/build.yml`) builds the APK on every push to
+  `main`. Check that run after pushing.
+- Cloud sessions may not have the Android SDK, and Maven Central may rate-limit
+  them. Without the SDK, compile-check Java against the
+  `org.robolectric:android-all:4.2.2_r1.2-robolectric-r1` jar on the classpath
+  (with `javac --release 8`), and rely on CI for the real build.
 
 ## Hard platform constraints
 
@@ -30,6 +47,9 @@ delivered as an Android APK that runs in the BB10 Android runtime. See
 
 ## TLS (critical)
 
+- `bsky.social` accepts only TLS 1.2 ECDHE + AES-GCM, which Android 4.2's own
+  TLS stack lacks. Use **Conscrypt 2.5.2** (`org.conscrypt:conscrypt-android`)
+  as the TLS provider. Don't upgrade it: 2.6+ require API 21.
 - Enable TLS 1.2 explicitly on every `SSLSocket` (wrap the socket factory).
   It's off by default before API 20.
 - Ship current root CAs (ISRG Root X1, Google Trust Services roots) in the app

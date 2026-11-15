@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.qsky.tlstest'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.qsky.tlstest'
+        // BlackBerry 10.2.1 Android runtime = Android 4.2.2 (API 17).
+        minSdk 17
+        // Keep targetSdk low so the old runtime doesn't apply newer behavior.
+        //noinspection ExpiredTargetSdkVersion
+        targetSdk 17
+        versionCode 1
+        versionName '0.1'
+
+        ndk {
+            // The Q10 is ARMv7. x86 is kept for the API 17 emulator.
+            abiFilters 'armeabi-v7a', 'x86'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Debug-signed so the APK can be sideloaded without a keystore.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        // targetSdk 17 is intentional for BB10.
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packaging {
+        jniLibs {
+            // Old installers can't load native libs straight from the APK.
+            useLegacyPackaging true
+        }
+    }
+}
+
+dependencies {
+    // Last OkHttp line that supports Android < 5.
+    implementation 'com.squareup.okhttp3:okhttp:3.12.13'
+    // Last Conscrypt release with minSdk 9 (2.6+ need API 21).
+    // Brings TLS 1.2 GCM ciphers that Android 4.2 lacks.
+    implementation 'org.conscrypt:conscrypt-android:2.5.2'
+}
