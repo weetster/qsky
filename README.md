@@ -24,6 +24,38 @@ BlackBerry 10.2.1 and later can install `.apk` files directly.
 **Step 1: TLS test app.** The `tlstest` module is a one-screen app that checks
 whether the Q10 can reach Bluesky over HTTPS. Nothing else is built yet.
 
+### Current status (2026-11-15)
+
+- The `tlstest` APK builds on GitHub Actions
+  ([run 1](https://github.com/weetster/qsky/actions/runs/43668780482), artifact
+  `qsky-tlstest-apk`).
+- **On the Q10 it fails with "Unable to install this app."** BB10 rejected the
+  package before the app ever ran, so the TLS checks haven't run yet.
+- The APK hasn't been inspected yet (`aapt2 dump badging`, `apksigner verify`).
+  The cloud session couldn't download the CI artifact.
+
+Suspected causes, roughly in order of likelihood:
+
+1. **Signature format.** AGP 8 signs with APK Signature Scheme v1 + v2 (maybe
+   v3). BB10 converts APKs to its own BAR format and may not cope with the
+   newer schemes. Try **v1-only** signing (`enableV1Signing true`, v2/v3/v4
+   `false`).
+2. **Native libraries.** The APK includes Conscrypt's `.so` files for
+   `armeabi-v7a` and `x86`. BB10's converter may reject them, or reject the x86
+   copy. Try a build with no native libraries, and one with `armeabi-v7a` only.
+3. **minSdk.** `minSdk 17` assumes the runtime reports API 17. If it reports
+   less, install fails. Try a minimal "hello" APK with `minSdk 14` that shows
+   `Build.VERSION.SDK_INT` and `Build.CPU_ABI`.
+4. **Phone settings.** Check that BB10 allows installing apps from other
+   sources, and try turning off "Inspect apps before installing." Also check
+   whether any other APK installs on this Q10.
+
+Planned next step: have CI build a small set of APKs that each change one of
+the above (hello v1-only, hello v1+v2, tlstest v1-only, tlstest without native
+libs). It should also print `aapt2 dump badging`, `apksigner verify -v`, and
+`unzip -l` for each into the build log, then try each APK on the Q10. Use one
+committed test keystore for all of them so builds can update each other.
+
 ## Why HTTPS is the first hurdle
 
 Checks against Bluesky's servers in November 2026 found:
