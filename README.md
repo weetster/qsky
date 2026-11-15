@@ -43,6 +43,12 @@ whether the Q10 can reach Bluesky over HTTPS. Nothing else is built yet.
     `res/layout/activity_main.xml`). Native libs are stored uncompressed under
     `lib/`. `zipalign -c 4` passes.
 
+**Fix attempt 1 (2026-11-14, CI run 43675997028):** adds a launcher icon,
+leaves the VCS info file out, strips `app-metadata.properties` in CI, keeps
+normal `res/` paths, and signs v1 + v2 with the committed test key. `apksigner`
+now gives no warnings. Not yet tried on the Q10. If it still fails, try the
+remaining items below (v1-only signing, then no native libs).
+
 Suspected causes, roughly in order of likelihood:
 
 0. **Things the inspection turned up.** Each is harmless on real Android 4.2,
