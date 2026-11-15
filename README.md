@@ -126,10 +126,118 @@ The release APK is signed with the debug key so it can be sideloaded.
 
 ### Installing on the Q10
 
-1. Copy the APK to the Q10 (USB, email attachment, or browser download).
+1. Copy the APK to the Q10 (USB, email attachment, or browser download). For
+   USB from Linux, see [Copying files to the Q10 over USB](#copying-files-to-the-q10-over-usb).
 2. Open it from the File Manager to install.
 3. Make sure the phone's date and time are correct.
 4. Open **QSky TLS Test**, press **R**, then **S** to send yourself the report.
+
+### Copying files to the Q10 over USB
+
+BB10 doesn't show up as a USB drive. Over USB it creates a small network link
+and shares its storage over SMB (Windows file sharing), using the old SMB1
+protocol. Modern Linux disables SMB1 by default, so it has to be switched on
+for the session. These steps are for a Linux PC with GNOME's `gio`/gvfs.
+
+**1. Plug in the phone and find its address.**
+
+```sh
+ip -br addr | grep enx
+```
+
+Look for an `enx...` interface with a `169.254.x.x/30` address (this PC). The
+phone is the other address in that /30, normally one lower. Last time:
+
+- PC: `169.254.240.162`
+- Phone: `169.254.240.161`
+
+Check the phone is reachable:
+
+```sh
+ping -c2 169.254.240.161
+```
+
+**2. Enable SMB1 for your user.**
+
+```sh
+mkdir -p ~/.smb
+cat > ~/.smb/smb.conf <<'EOF'
+[global]
+   client min protocol = NT1
+   client max protocol = NT1
+   client lanman auth = yes
+   client ntlmv2 auth = no
+EOF
+```
+
+Without this, listing shares fails with
+`Failed to retrieve share list from server: Software caused connection abort`.
+
+While this file exists, SMB connections to newer servers (a NAS, for example)
+won't work. Remove it when you're done (step 6).
+
+**3. Set up the phone.** In **Settings → Storage and Access**, make sure USB
+access is on and that a storage access password is set. (On most BB10 versions
+the password is created when you turn on **Access Using Wi-Fi**. A lock-screen
+device password may also work.)
+
+List the shares to confirm it's working:
+
+```sh
+gio mount -a smb://169.254.240.161/
+gio list smb://169.254.240.161/
+```
+
+Shares: `media` (internal storage) and `removable_SDCARD` (microSD card).
+
+**4. Mount.** Run this in a normal terminal so you can type at the prompts:
+
+```sh
+gio mount smb://169.254.240.161/media
+```
+
+- **User:** anything (e.g. `blackberry`)
+- **Domain:** leave blank
+- **Password:** the phone's storage access password
+
+For the SD card, use `smb://169.254.240.161/removable_SDCARD`.
+
+To run it without prompts (e.g. inside Claude Code with `!`), pipe the answers
+in. The password will end up in your shell history:
+
+```sh
+printf 'blackberry\n\nYOUR_PASSWORD\n' | gio mount smb://169.254.240.161/media
+```
+
+**5. Copy files.** The share appears as "media" in the file manager, and at:
+
+```
+/run/user/1000/gvfs/smb-share:server=169.254.240.161,share=media/
+```
+
+Folders: `music`, `photos`, `videos`, `documents`, `downloads`, `books`,
+`camera`, `voice`, `misc`, `print`. For an APK, `downloads` is a good place:
+
+```sh
+cp qsky-tlstest.apk "/run/user/1000/gvfs/smb-share:server=169.254.240.161,share=media/downloads/"
+```
+
+**6. Clean up.**
+
+```sh
+gio mount -u smb://169.254.240.161/media
+rm ~/.smb/smb.conf
+```
+
+Troubleshooting:
+
+- **`Anonymous access denied`**: you need to give a password (step 4).
+- **`Software caused connection abort`**: `~/.smb/smb.conf` is missing (step 2).
+  If you just created it, a gvfs SMB daemon that was already running may still
+  have the old settings; log out and back in, or run `pgrep -a gvfsd-smb` and
+  kill those processes by PID.
+- **Phone address is different**: re-check step 1 and substitute the new IP
+  everywhere.
 
 ## Planned features
 
