@@ -31,11 +31,27 @@ whether the Q10 can reach Bluesky over HTTPS. Nothing else is built yet.
   `qsky-tlstest-apk`).
 - **On the Q10 it fails with "Unable to install this app."** BB10 rejected the
   package before the app ever ran, so the TLS checks haven't run yet.
-- The APK hasn't been inspected yet (`aapt2 dump badging`, `apksigner verify`).
-  The cloud session couldn't download the CI artifact.
+- APK inspected (2026-11-14, CI run 43675419503, build-tools 36.0.0):
+  - `apksigner verify`: passes for minSdk 17. Signed v1 + v2 (no v3/v4) with
+    the Android debug key. Two `META-INF/` files are **not covered by the v1
+    signature**: `com/android/build/gradle/app-metadata.properties` and
+    `version-control-info.textproto`.
+  - `aapt2 dump badging`: `minSdkVersion 17`, `targetSdkVersion 17`, one
+    launcher activity, framework Holo theme. **No app icon** (`icon=''`).
+    `native-code: 'armeabi-v7a' 'x86'`.
+  - `unzip -l`: resource paths are shortened by AGP (`res/v9.xml` instead of
+    `res/layout/activity_main.xml`). Native libs are stored uncompressed under
+    `lib/`. `zipalign -c 4` passes.
 
 Suspected causes, roughly in order of likelihood:
 
+0. **Things the inspection turned up.** Each is harmless on real Android 4.2,
+   but BB10's APK-to-BAR converter may be stricter:
+   - No launcher icon. BB10 builds its home-screen entry from it.
+   - Unsigned files in `META-INF/`. Remove with `vcsInfo { include false }`
+     and `packaging.resources.excludes`.
+   - Shortened resource paths. Turn off with
+     `android.enableResourceOptimizations=false`.
 1. **Signature format.** AGP 8 signs with APK Signature Scheme v1 + v2 (maybe
    v3). BB10 converts APKs to its own BAR format and may not cope with the
    newer schemes. Try **v1-only** signing (`enableV1Signing true`, v2/v3/v4
