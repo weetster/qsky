@@ -22,11 +22,21 @@ android {
         }
     }
 
+    signingConfigs {
+        // Committed test key (not secret) so every build, local or CI, has the
+        // same signature and can install over the previous one.
+        test {
+            storeFile file('qsky-test.keystore')
+            storePassword 'android'
+            keyAlias 'qskytest'
+            keyPassword 'android'
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            // Debug-signed so the APK can be sideloaded without a keystore.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.test
             // BB10's APK-to-BAR converter may reject META-INF files that
             // the v1 signature doesn't cover. Leave out the VCS info file.
             // AGP also adds META-INF/.../app-metadata.properties, which can't

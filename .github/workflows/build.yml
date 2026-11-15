@@ -33,8 +33,8 @@ jobs:
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           zip -d dist/qsky-tlstest.apk 'META-INF/com/android/build/gradle/app-metadata.properties'
           "$BT/zipalign" -f -p 4 dist/qsky-tlstest.apk dist/aligned.apk
-          "$BT/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android \
-            --ks-key-alias androiddebugkey --key-pass pass:android \
+          "$BT/apksigner" sign --ks tlstest/qsky-test.keystore --ks-pass pass:android \
+            --ks-key-alias qskytest --key-pass pass:android \
             --v1-signing-enabled true --v2-signing-enabled true \
             --v3-signing-enabled false --v4-signing-enabled false \
             --out dist/qsky-tlstest.apk dist/aligned.apk

@@ -138,7 +138,11 @@ To build locally with the Android SDK installed:
 # tlstest/build/outputs/apk/release/tlstest-release.apk
 ```
 
-The release APK is signed with the debug key so it can be sideloaded.
+The release APK is signed with a test key committed at
+`tlstest/qsky-test.keystore` (password `android`), so every build has the same
+signature and can install over the previous one. CI also strips AGP's unsigned
+`META-INF/com/android/build/gradle/app-metadata.properties` and re-signs, so a
+local build still contains that file.
 
 ### Installing on the Q10
 
