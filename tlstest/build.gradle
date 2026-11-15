@@ -29,6 +29,8 @@ android {
             signingConfig signingConfigs.debug
             // BB10's APK-to-BAR converter may reject META-INF files that
             // the v1 signature doesn't cover. Leave out the VCS info file.
+            // AGP also adds META-INF/.../app-metadata.properties, which can't
+            // be excluded here; CI strips it and re-signs (build.yml).
             vcsInfo {
                 include false
             }
@@ -50,10 +52,6 @@ android {
         jniLibs {
             // Old installers can't load native libs straight from the APK.
             useLegacyPackaging true
-        }
-        resources {
-            // Unsigned AGP metadata; see vcsInfo above.
-            excludes += 'META-INF/com/android/build/gradle/app-metadata.properties'
         }
     }
 
