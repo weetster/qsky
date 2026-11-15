@@ -25,8 +25,9 @@ BlackBerry 10.2.1 and later can install `.apk` files directly.
 that checks whether the Q10 can reach Bluesky over HTTPS. It passed on the
 Q10 (details below).
 
-**Step 2: QSky app with login — written, not yet tried on the Q10.** The `app`
-module is the real client. So far it can:
+**Step 2: QSky app with login — done.** It logs in and shows the home
+timeline on the Q10 (confirmed 2026-11-15). The `app` module is the real
+client. So far it can:
 
 - Log in with a handle (or email) and an **app password**, via
   `com.atproto.server.createSession` on `bsky.social` (or another server you
@@ -43,12 +44,32 @@ module is the real client. So far it can:
 
 Timeline keys: **R** refresh, **T** top, **B** bottom, **Space** /
 **Shift+Space** page down / up, **J** / **K** next / previous post, **M** load
-more. On the login screen, **Enter** in the password field logs in.
+more, **Enter** open the post's thread. On the login screen, **Enter** in the
+password field logs in.
 
-To check on the Q10: install `qsky.apk`, log in with an app password, and
-confirm the header shows your name and PDS host and the timeline loads.
-Then leave it for a few hours (the access token lasts about 2 hours) and
-press **R** to check the token refresh.
+Still to check on the Q10: leave the app for a few hours (the access token
+lasts about 2 hours) and press **R** to check the token refresh.
+
+**Step 3: threads — written, not yet tried on the Q10.** Tap a post, or press
+**Enter**, to open its thread (`getPostThread`, 6 reply levels, up to 40
+parents):
+
+- The posts it replies to come first, oldest at the top, then the post itself
+  (highlighted, with its full date), then its replies, indented by depth.
+  Replies more than 5 levels deep stop indenting and say who they reply to.
+- Choosing any other post opens its thread on top; Back returns.
+- Where the server stopped (too deep, or too many replies), a grey
+  "N more replies" row opens that post's thread. Deleted and blocked posts
+  show as grey notes. A thread is capped at 400 rows.
+
+Thread keys: **Enter** open post, **F** back to the focused post, **R**
+refresh, **Backspace** back, plus **T** / **B** / **Space** / **Shift+Space** /
+**J** / **K** as in the timeline. Keys act on the post at the top of the
+screen.
+
+To check on the Q10: open a reply from the timeline and confirm its parents
+show above it; open a post with many replies and follow a "more replies" row;
+check **J**/**K** then **Enter** opens the post you expect.
 
 ### Current status (2026-11-14)
 
@@ -342,8 +363,8 @@ Unauthenticated reads can use `https://public.api.bsky.app`.
 
 ```
 app/                          QSky app (module, package app.qsky)
-  src/main/java/app/qsky/atproto/  XRPC client, session, login/refresh, feed parsing
-  src/main/java/app/qsky/ui/       Login and timeline screens
+  src/main/java/app/qsky/atproto/  XRPC client, session, login/refresh, feed and thread parsing
+  src/main/java/app/qsky/ui/       Login, timeline and thread screens
   src/main/java/app/qsky/util/     Background thread helper, time formatting
 net/                          Shared networking (library module, app.qsky.net)
   src/main/java/app/qsky/net/      OkHttp + Conscrypt client, TLS 1.2, trust roots

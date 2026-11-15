@@ -76,4 +76,13 @@ public final class Times {
         boolean sameYear = thisYear.format(new java.util.Date(t)).equals(thisYear.format(new java.util.Date(now)));
         return new SimpleDateFormat(sameYear ? "d MMM" : "d MMM yyyy", Locale.US).format(new java.util.Date(t));
     }
+
+    /** "14 Nov 2026, 12:34" in the phone's time zone, or "" if unparseable. */
+    public static String absolute(String iso) {
+        long t = parseIso(iso);
+        if (t == 0) {
+            return "";
+        }
+        return new SimpleDateFormat("d MMM yyyy, HH:mm", Locale.US).format(new java.util.Date(t));
+    }
 }

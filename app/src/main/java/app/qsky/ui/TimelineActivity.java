@@ -10,6 +10,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.AbsListView;
+import android.widget.AdapterView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -34,7 +35,7 @@ import app.qsky.util.Background;
  * stored session.
  *
  * Keys: R refresh, T top, B bottom, Space / Shift+Space page down / up,
- * J / K next / previous post, M load more.
+ * J / K next / previous post, M load more, Enter open the post's thread.
  */
 public class TimelineActivity extends Activity {
 
@@ -89,6 +90,12 @@ public class TimelineActivity extends Activity {
         list.addFooterView(footer, null, false);
         adapter = new PostAdapter(this);
         list.setAdapter(adapter);
+        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                openThread(position);
+            }
+        });
         list.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(AbsListView view, int scrollState) {
@@ -235,6 +242,15 @@ public class TimelineActivity extends Activity {
         subtitle.setText(sub);
     }
 
+    private void openThread(int position) {
+        if (position >= 0 && position < adapter.getCount()) {
+            FeedItem item = adapter.getItem(position);
+            if (item.canOpen()) {
+                ThreadActivity.open(this, item.uri);
+            }
+        }
+    }
+
     // ---- Keyboard ----
 
     @Override
@@ -249,26 +265,17 @@ public class TimelineActivity extends Activity {
         if (list == null || event.isAltPressed() || event.isCtrlPressed()) {
             return false;
         }
+        if (ListKeys.isOpenKey(event)) {
+            if (event.getRepeatCount() == 0) {
+                openThread(ListKeys.current(list));
+            }
+            return true;
+        }
         switch (event.getKeyCode()) {
             case KeyEvent.KEYCODE_R:
                 if (event.getRepeatCount() == 0) {
                     refresh();
                 }
-                return true;
-            case KeyEvent.KEYCODE_T:
-                list.setSelection(0);
-                return true;
-            case KeyEvent.KEYCODE_B:
-                list.setSelection(Math.max(0, adapter.getCount() - 1));
-                return true;
-            case KeyEvent.KEYCODE_SPACE:
-                pageScroll(event.isShiftPressed() ? -1 : 1);
-                return true;
-            case KeyEvent.KEYCODE_J:
-                list.setSelection(Math.min(adapter.getCount() - 1, list.getFirstVisiblePosition() + 1));
-                return true;
-            case KeyEvent.KEYCODE_K:
-                list.setSelection(Math.max(0, list.getFirstVisiblePosition() - 1));
                 return true;
             case KeyEvent.KEYCODE_M:
                 if (event.getRepeatCount() == 0) {
@@ -276,14 +283,8 @@ public class TimelineActivity extends Activity {
                 }
                 return true;
             default:
-                return false;
+                return ListKeys.handle(list, adapter.getCount(), event);
         }
-    }
-
-    /** Scrolls by most of a screen, keeping a little overlap. */
-    private void pageScroll(int direction) {
-        int distance = (int) (list.getHeight() * 0.85f) * direction;
-        list.smoothScrollBy(distance, 200);
     }
 
     // ---- Menu ----

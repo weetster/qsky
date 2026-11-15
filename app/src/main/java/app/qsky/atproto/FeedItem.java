@@ -7,11 +7,16 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * One timeline entry (app.bsky.feed.defs#feedViewPost), flattened to what
- * the list shows. Embeds are summarised as text until images are supported.
+ * One post row, flattened to what the list shows: a timeline entry
+ * (app.bsky.feed.defs#feedViewPost) or a post in a thread. Embeds are
+ * summarised as text until images are supported.
+ *
+ * A row can also be a placeholder ("Post not found", "More replies") with
+ * only {@link #text}, and {@link #uri} if opening it makes sense.
  */
 public final class FeedItem {
 
+    /** at:// URI of the post. Empty for placeholders that can't be opened. */
     public final String uri;
     public final String authorHandle;
     public final String authorName;
@@ -23,13 +28,19 @@ public final class FeedItem {
     public final int likeCount;
     /** Handle of the account that reposted it into the timeline, or null. */
     public final String repostedBy;
-    /** Handle of the parent post's author if this is a reply, or null. */
+    /** Handle of the parent post's author if this is a reply ("" if unknown), or null. */
     public final String replyTo;
     /** Short description of images, link card or quote, or null. */
     public final String embedSummary;
 
-    private FeedItem(JSONObject feedViewPost) {
-        JSONObject post = feedViewPost.optJSONObject("post");
+    /** Thread rows: reply depth below the focused post (0 for it and its parents). */
+    public final int depth;
+    /** Thread rows: the post the thread was opened on. */
+    public final boolean focused;
+    /** A note rather than a post: only {@link #text} (and maybe {@link #uri}) is set. */
+    public final boolean placeholder;
+
+    private FeedItem(JSONObject post, String repostedBy, String replyTo, int depth, boolean focused) {
         if (post == null) {
             post = new JSONObject();
         }
@@ -44,29 +55,65 @@ public final class FeedItem {
         replyCount = post.optInt("replyCount", 0);
         repostCount = post.optInt("repostCount", 0);
         likeCount = post.optInt("likeCount", 0);
+        this.repostedBy = repostedBy;
+        this.replyTo = replyTo;
+        embedSummary = summarizeEmbed(post.optJSONObject("embed"));
+        this.depth = depth;
+        this.focused = focused;
+        placeholder = false;
+    }
 
+    private FeedItem(String note, String uri, int depth) {
+        this.uri = uri != null ? uri : "";
+        authorHandle = "";
+        authorName = "";
+        text = note;
+        indexedAt = "";
+        replyCount = 0;
+        repostCount = 0;
+        likeCount = 0;
+        repostedBy = null;
+        replyTo = null;
+        embedSummary = null;
+        this.depth = depth;
+        focused = false;
+        placeholder = true;
+    }
+
+    /** A timeline entry (feedViewPost: post, plus optional reason and reply). */
+    public static FeedItem parse(JSONObject feedViewPost) {
+        JSONObject post = feedViewPost.optJSONObject("post");
+
+        String repostedBy = null;
         JSONObject reason = feedViewPost.optJSONObject("reason");
         if (reason != null && "app.bsky.feed.defs#reasonRepost".equals(reason.optString("$type"))) {
             repostedBy = obj(reason, "by").optString("handle", null);
-        } else {
-            repostedBy = null;
         }
 
+        String replyTo = null;
         JSONObject reply = feedViewPost.optJSONObject("reply");
-        String parentAuthor = null;
         if (reply != null) {
-            parentAuthor = obj(obj(reply, "parent"), "author").optString("handle", null);
+            replyTo = obj(obj(reply, "parent"), "author").optString("handle", null);
         }
-        if (parentAuthor == null && record.has("reply")) {
-            parentAuthor = "";
+        if (replyTo == null && obj(post, "record").has("reply")) {
+            replyTo = "";
         }
-        replyTo = parentAuthor;
-
-        embedSummary = summarizeEmbed(post.optJSONObject("embed"));
+        return new FeedItem(post, repostedBy, replyTo, 0, false);
     }
 
-    public static FeedItem parse(JSONObject feedViewPost) {
-        return new FeedItem(feedViewPost);
+    /** A post (postView) in a thread. {@code replyTo} is shown above it if not null. */
+    public static FeedItem threadPost(JSONObject postView, String replyTo, int depth, boolean focused) {
+        return new FeedItem(postView, null, replyTo, depth, focused);
+    }
+
+    /** A note row. {@code uri} is the post to open when it's chosen, or null. */
+    public static FeedItem placeholder(String note, String uri, int depth) {
+        return new FeedItem(note, uri, depth);
+    }
+
+    /** Whether choosing this row should open a thread. */
+    public boolean canOpen() {
+        return !focused && uri.length() > 0;
     }
 
     /** Parses the "feed" array of a getTimeline/getAuthorFeed response. */
@@ -77,7 +124,7 @@ public final class FeedItem {
             for (int i = 0; i < feed.length(); i++) {
                 JSONObject o = feed.optJSONObject(i);
                 if (o != null) {
-                    out.add(new FeedItem(o));
+                    out.add(parse(o));
                 }
             }
         }
@@ -168,7 +215,7 @@ public final class FeedItem {
         return a == null ? 0 : a.length();
     }
 
-    private static JSONObject obj(JSONObject o, String key) {
+    static JSONObject obj(JSONObject o, String key) {
         JSONObject v = o == null ? null : o.optJSONObject(key);
         return v != null ? v : new JSONObject();
     }
