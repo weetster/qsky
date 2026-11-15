@@ -27,6 +27,11 @@ android {
             minifyEnabled false
             // Debug-signed so the APK can be sideloaded without a keystore.
             signingConfig signingConfigs.debug
+            // BB10's APK-to-BAR converter may reject META-INF files that
+            // the v1 signature doesn't cover. Leave out the VCS info file.
+            vcsInfo {
+                include false
+            }
         }
     }
 
@@ -46,6 +51,16 @@ android {
             // Old installers can't load native libs straight from the APK.
             useLegacyPackaging true
         }
+        resources {
+            // Unsigned AGP metadata; see vcsInfo above.
+            excludes += 'META-INF/com/android/build/gradle/app-metadata.properties'
+        }
+    }
+
+    dependenciesInfo {
+        // Keep the APK signing block to plain signatures.
+        includeInApk false
+        includeInBundle false
     }
 }
 

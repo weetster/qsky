@@ -27,6 +27,14 @@ jobs:
           cp tlstest/build/outputs/apk/release/tlstest-release.apk dist/qsky-tlstest.apk
           ls -la dist
 
+      - name: Inspect APK
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          APK=dist/qsky-tlstest.apk
+          "$BT/apksigner" verify -v --min-sdk-version 17 "$APK"
+          "$BT/aapt2" dump badging "$APK"
+          unzip -l "$APK"
+
       - uses: actions/upload-artifact@v4
         with:
           name: qsky-tlstest-apk
