@@ -1,0 +1,93 @@
+== Device
+Model:    RIM Q10 (Q10)
+Android:  4.2.2 (API 17)
+Kernel:   8.0.0
+VM:       Dalvik 1.6.0
+Clock:    2026-11-15 04:27:59 UTC  (must be correct for TLS)
+
+== Stock TLS
+Provider:  org.apache.harmony.xnet.provider.jsse.OpenSSLSocketImpl
+Supported: [SSLv3, TLSv1, TLSv1.1, TLSv1.2]
+Enabled:   [SSLv3, TLSv1]
+GCM ciphers supported: 0
+
+== Conscrypt
+Loaded OK: Conscrypt Android's OpenSSL-backed security provider
+
+== Bundled roots
+[amazon_root_ca_1.pem, digicert_global_root_g2.pem, gts_root_r1.pem, gts_root_r4.pem, isrg_root_x1.pem, isrg_root_x2.pem, starfield_services_root_g2.pem]
+
+== Mode: Conscrypt + bundled roots
+  AppView: PASS HTTP 200, 2265 bytes, 620 ms
+    TLSv1.2 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=bsky.app
+    handle=bsky.app did=did:plc:z72i7hdynmk6r22z27h6tvur
+  Entryway: PASS HTTP 200, 263 bytes, 197 ms
+    TLSv1.2 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    https://bsky.social/xrpc/com.atproto.server.describeServer
+  PLC: PASS HTTP 200, 554 bytes, 184 ms
+    TLSv1.2 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    https://plc.directory/did:plc:z72i7hdynmk6r22z27h6tvur
+    pds=https://puffball.us-east.host.bsky.network
+  PDS: PASS HTTP 200, 54 bytes, 196 ms
+    TLSv1.2 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+    https://puffball.us-east.host.bsky.network/xrpc/_health
+  CDN: PASS HTTP 200, 11922 bytes, 182 ms
+    TLSv1.2 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    https://cdn.bsky.app/img/avatar/plain/did:plc:z72i7hdynmk6r22z27h6tvur/bafkreihwihm6kpd6zuwhhlro75p5qks5qtrcu55jp3gddbfjsieiv7wuka
+
+== Mode: Stock TLS 1.2 + bundled roots
+  AppView: PASS HTTP 200, 2265 bytes, 219 ms
+    TLSv1.2 TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA
+    https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=bsky.app
+    handle=bsky.app did=did:plc:z72i7hdynmk6r22z27h6tvur
+  Entryway: FAIL after 103 ms
+    https://bsky.social/xrpc/com.atproto.server.describeServer
+    javax.net.ssl.SSLException: SSL handshake terminated: ssl=7f9a0590: SSL_ERROR_ZERO_RETURN occurred. You should never see this.
+  PLC: FAIL after 93 ms
+    https://plc.directory/did:plc:z72i7hdynmk6r22z27h6tvur
+    javax.net.ssl.SSLException: SSL handshake terminated: ssl=7f9bd0c8: SSL_ERROR_ZERO_RETURN occurred. You should never see this.
+  PDS: PASS HTTP 200, 54 bytes, 201 ms
+    TLSv1.2 TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA
+    https://puffball.us-east.host.bsky.network/xrpc/_health
+  CDN: PASS HTTP 200, 11922 bytes, 160 ms
+    TLSv1.2 TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA
+    https://cdn.bsky.app/img/avatar/plain/did:plc:z72i7hdynmk6r22z27h6tvur/bafkreihwihm6kpd6zuwhhlro75p5qks5qtrcu55jp3gddbfjsieiv7wuka
+
+== Mode: Stock defaults
+  AppView: FAIL after 150 ms
+    https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=bsky.app
+    javax.net.ssl.SSLHandshakeException: java.security.cert.CertPathValidatorException: Trust anchor for certification path not found.
+      caused by java.security.cert.CertificateException: java.security.cert.CertPathValidatorException: Trust anchor for certification path not found.
+      caused by java.security.cert.CertPathValidatorException: Trust anchor for certification path not found.
+  Entryway: FAIL after 65 ms
+    https://bsky.social/xrpc/com.atproto.server.describeServer
+    javax.net.ssl.SSLHandshakeException: javax.net.ssl.SSLProtocolException: SSL handshake aborted: ssl=7fcd3d48: Failure in SSL library, usually a protocol error
+error:1407742E:SSL routines:SSL23_GET_SERVER_HELLO:tlsv1 alert protocol version (external/openssl/ssl/s23_clnt.c:741 794d0b4c:0x00000000)
+      caused by javax.net.ssl.SSLProtocolException: SSL handshake aborted: ssl=7fcd3d48: Failure in SSL library, usually a protocol error
+error:1407742E:SSL routines:SSL23_GET_SERVER_HELLO:tlsv1 alert protocol version (external/openssl/ssl/s23_clnt.c:741 794d0b4c:0x00000000)
+  PLC: FAIL after 59 ms
+    https://plc.directory/did:plc:z72i7hdynmk6r22z27h6tvur
+    javax.net.ssl.SSLHandshakeException: javax.net.ssl.SSLProtocolException: SSL handshake aborted: ssl=7fcd3498: Failure in SSL library, usually a protocol error
+error:1407742E:SSL routines:SSL23_GET_SERVER_HELLO:tlsv1 alert protocol version (external/openssl/ssl/s23_clnt.c:741 794d0b4c:0x00000000)
+      caused by javax.net.ssl.SSLProtocolException: SSL handshake aborted: ssl=7fcd3498: Failure in SSL library, usually a protocol error
+error:1407742E:SSL routines:SSL23_GET_SERVER_HELLO:tlsv1 alert protocol version (external/openssl/ssl/s23_clnt.c:741 794d0b4c:0x00000000)
+  PDS: FAIL after 66 ms
+    https://puffball.us-east.host.bsky.network/xrpc/_health
+    javax.net.ssl.SSLHandshakeException: javax.net.ssl.SSLProtocolException: SSL handshake aborted: ssl=7fce67e0: Failure in SSL library, usually a protocol error
+error:1407742E:SSL routines:SSL23_GET_SERVER_HELLO:tlsv1 alert protocol version (external/openssl/ssl/s23_clnt.c:741 794d0b4c:0x00000000)
+      caused by javax.net.ssl.SSLProtocolException: SSL handshake aborted: ssl=7fce67e0: Failure in SSL library, usually a protocol error
+error:1407742E:SSL routines:SSL23_GET_SERVER_HELLO:tlsv1 alert protocol version (external/openssl/ssl/s23_clnt.c:741 794d0b4c:0x00000000)
+  CDN: FAIL after 59 ms
+    https://cdn.bsky.app/img/avatar/plain/did:plc:z72i7hdynmk6r22z27h6tvur/bafkreihwihm6kpd6zuwhhlro75p5qks5qtrcu55jp3gddbfjsieiv7wuka
+    javax.net.ssl.SSLHandshakeException: javax.net.ssl.SSLProtocolException: SSL handshake aborted: ssl=7fcd69d8: Failure in SSL library, usually a protocol error
+error:14077438:SSL routines:SSL23_GET_SERVER_HELLO:tlsv1 alert internal error (external/openssl/ssl/s23_clnt.c:741 794d0b4c:0x00000000)
+      caused by javax.net.ssl.SSLProtocolException: SSL handshake aborted: ssl=7fcd69d8: Failure in SSL library, usually a protocol error
+error:14077438:SSL routines:SSL23_GET_SERVER_HELLO:tlsv1 alert internal error (external/openssl/ssl/s23_clnt.c:741 794d0b4c:0x00000000)
+
+== Summary
+Conscrypt + bundled roots: 5/5 passed
+Stock TLS 1.2 + bundled roots: 3/5 passed
+Stock defaults: 0/5 passed
+
+Done. Press C to copy or S to share this report.

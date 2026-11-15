@@ -26,10 +26,34 @@ whether the Q10 can reach Bluesky over HTTPS. Nothing else is built yet.
 
 ### Current status (2026-11-14)
 
-- **The `tlstest` APK installs and runs on the Q10.** The checks ran. Their
-  results haven't been recorded here yet.
-- The Q10 has no email or SMS set up, so the app can now save the report to
-  the shared Downloads folder (**W**) for copying off over USB/SMB.
+- **The `tlstest` APK installs and runs on the Q10, and the planned TLS
+  approach works.** Conscrypt + bundled roots passed 5/5 hosts. Full report:
+  [`docs/tls-report-q10-2026-11-14.txt`](docs/tls-report-q10-2026-11-14.txt).
+- The Q10 has no email or SMS set up, so the app saves the report to the
+  shared Downloads folder (**W**) for copying off over USB/SMB.
+
+#### TLS results on the Q10 (2026-11-14)
+
+Device: RIM Q10, Android 4.2.2 (API 17), Dalvik 1.6.0, clock correct. Stock
+TLS supports TLS 1.2 but enables only SSLv3 and TLSv1, with no GCM ciphers.
+Conscrypt's native library loaded fine.
+
+| Host | Conscrypt + bundled roots | Stock TLS 1.2 + bundled roots | Stock defaults |
+|---|---|---|---|
+| AppView `public.api.bsky.app` | PASS (ECDHE AES-256-GCM) | PASS (ECDHE AES-256-CBC) | FAIL: untrusted root |
+| Entryway `bsky.social` | PASS (ECDHE AES-128-GCM) | FAIL: handshake closed | FAIL: protocol version |
+| PLC `plc.directory` | PASS (ECDHE AES-128-GCM) | FAIL: handshake closed | FAIL: protocol version |
+| PDS `puffball.us-east.host.bsky.network` | PASS (ECDHE ChaCha20-Poly1305) | PASS (ECDHE AES-256-CBC) | FAIL: protocol version |
+| CDN `cdn.bsky.app` | PASS (ECDHE AES-256-GCM) | PASS (ECDHE AES-256-CBC) | FAIL: internal error |
+
+Takeaways:
+
+- Conscrypt 2.5.2 + bundled roots is the way forward. Requests took about
+  200 ms each (the first, about 600 ms, includes Conscrypt setup).
+- `plc.directory` also needs Conscrypt, not just `bsky.social`.
+- Stock defaults fail everywhere, because TLS 1.2 is off and the roots are
+  stale. This confirms that every client, including image loading, must use
+  the configured OkHttp client.
 
 #### Solved: "Unable to install this app"
 

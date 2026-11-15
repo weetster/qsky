@@ -66,7 +66,7 @@ final class TlsProbe {
             out.line(s);
         }
         out.line("");
-        out.line("Done. Press C to copy or S to share this report.");
+        out.line("Done. Press C to copy, S to share or W to save this report.");
     }
 
     private void deviceInfo() {
