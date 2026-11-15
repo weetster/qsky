@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QSky</string>
+
+    <string name="login_title">Log in to Bluesky</string>
+    <string name="login_identifier">Handle or email</string>
+    <string name="login_password">App password (xxxx-xxxx-xxxx-xxxx)</string>
+    <string name="login_code">Sign-in code from email</string>
+    <string name="login_server">Server</string>
+    <string name="login_button">Log in</string>
+    <string name="login_help">Use an app password, not your main password. Create one in the Bluesky app or website under Settings &gt; Privacy and security &gt; App passwords. QSky never stores the password, only the session it gets back.</string>
+    <string name="login_in_progress">Logging in…</string>
+    <string name="login_need_identifier">Enter your handle or email.</string>
+    <string name="login_need_password">Enter an app password.</string>
+    <string name="login_not_app_password">That doesn\'t look like an app password. App passwords have four groups of four letters or digits, like abcd-efgh-ijkl-mnop.</string>
+    <string name="login_bad_server">Server must be an https address, like bsky.social.</string>
+    <string name="login_wrong_password">Wrong handle or app password.</string>
+    <string name="login_need_code">Bluesky emailed you a sign-in code. Enter it and log in again.</string>
+    <string name="login_rate_limited">Too many attempts. Wait a few minutes and try again.</string>
+
+    <string name="timeline_title">Home</string>
+    <string name="timeline_loading">Loading…</string>
+    <string name="timeline_load_more">Load more (M)</string>
+    <string name="timeline_end">End of timeline</string>
+    <string name="timeline_empty">Your timeline is empty.</string>
+    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more</string>
+
+    <string name="menu_refresh">Refresh (R)</string>
+    <string name="menu_logout">Log out</string>
+    <string name="logout_confirm">Log out of %1$s?</string>
+    <string name="session_expired">Your session has expired. Please log in again.</string>
+</resources>

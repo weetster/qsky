@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.library'
+}
+
+// Shared networking for every QSky APK: the one configured OkHttp client
+// (Conscrypt TLS, TLS 1.2 on every socket, system + bundled roots).
+android {
+    namespace 'app.qsky.net'
+    compileSdk 34
+
+    defaultConfig {
+        // BlackBerry 10.2.1 Android runtime = Android 4.2.2 (API 17).
+        minSdk 17
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    // Last OkHttp line that supports Android < 5.
+    api 'com.squareup.okhttp3:okhttp:3.12.13'
+    // Last Conscrypt release with minSdk 9 (2.6+ need API 21).
+    // Brings TLS 1.2 GCM ciphers that Android 4.2 lacks.
+    api 'org.conscrypt:conscrypt-android:2.5.2'
+}

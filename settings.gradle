@@ -13,4 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = 'qsky'
+include ':net'
 include ':tlstest'
+include ':app'

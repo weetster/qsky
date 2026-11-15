@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.qsky'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.qsky'
+        // BlackBerry 10.2.1 Android runtime = Android 4.2.2 (API 17).
+        minSdk 17
+        // Keep targetSdk low so the old runtime doesn't apply newer behavior.
+        //noinspection ExpiredTargetSdkVersion
+        targetSdk 17
+        versionCode 1
+        versionName '0.1'
+
+        ndk {
+            // The Q10 is ARMv7. x86 is kept for the API 17 emulator.
+            abiFilters 'armeabi-v7a', 'x86'
+        }
+    }
+
+    signingConfigs {
+        // Committed test key (not secret), shared with tlstest.
+        test {
+            storeFile rootProject.file('signing/qsky-test.keystore')
+            storePassword 'android'
+            keyAlias 'qskytest'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.test
+            // BB10 may reject META-INF files the v1 signature doesn't cover.
+            // scripts/build-apk.sh strips AGP's app-metadata.properties too.
+            vcsInfo {
+                include false
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        // targetSdk 17 is intentional for BB10.
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packaging {
+        jniLibs {
+            // Old installers can't load native libs straight from the APK.
+            useLegacyPackaging true
+        }
+    }
+
+    dependenciesInfo {
+        // Keep the APK signing block to plain signatures.
+        includeInApk false
+        includeInBundle false
+    }
+}
+
+dependencies {
+    // OkHttp 3.12 + Conscrypt 2.5.2, TLS setup and bundled roots.
+    implementation project(':net')
+}

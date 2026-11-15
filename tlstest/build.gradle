@@ -26,7 +26,7 @@ android {
         // Committed test key (not secret) so every build, local or CI, has the
         // same signature and can install over the previous one.
         test {
-            storeFile file('qsky-test.keystore')
+            storeFile rootProject.file('signing/qsky-test.keystore')
             storePassword 'android'
             keyAlias 'qskytest'
             keyPassword 'android'
@@ -40,7 +40,7 @@ android {
             // BB10's APK-to-BAR converter may reject META-INF files that
             // the v1 signature doesn't cover. Leave out the VCS info file.
             // AGP also adds META-INF/.../app-metadata.properties, which can't
-            // be excluded here; CI strips it and re-signs (build.yml).
+            // be excluded here; scripts/build-apk.sh strips it and re-signs.
             vcsInfo {
                 include false
             }
@@ -73,9 +73,6 @@ android {
 }
 
 dependencies {
-    // Last OkHttp line that supports Android < 5.
-    implementation 'com.squareup.okhttp3:okhttp:3.12.13'
-    // Last Conscrypt release with minSdk 9 (2.6+ need API 21).
-    // Brings TLS 1.2 GCM ciphers that Android 4.2 lacks.
-    implementation 'org.conscrypt:conscrypt-android:2.5.2'
+    // OkHttp 3.12 + Conscrypt 2.5.2 come in through :net.
+    implementation project(':net')
 }

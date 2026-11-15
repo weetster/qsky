@@ -21,8 +21,34 @@ BlackBerry 10.2.1 and later can install `.apk` files directly.
 
 ## Status
 
-**Step 1: TLS test app.** The `tlstest` module is a one-screen app that checks
-whether the Q10 can reach Bluesky over HTTPS. Nothing else is built yet.
+**Step 1: TLS test app — done.** The `tlstest` module is a one-screen app
+that checks whether the Q10 can reach Bluesky over HTTPS. It passed on the
+Q10 (details below).
+
+**Step 2: QSky app with login — written, not yet tried on the Q10.** The `app`
+module is the real client. So far it can:
+
+- Log in with a handle (or email) and an **app password**, via
+  `com.atproto.server.createSession` on `bsky.social` (or another server you
+  name). If Bluesky emails a sign-in code, a code field appears.
+- Send every logged-in request to the account's own PDS, taken from the
+  `didDoc` in the login response. The header shows which PDS it's using.
+- Keep the session (tokens, never the password) in private app storage, and
+  refresh it with `refreshSession` when the server says the access token has
+  expired. If the refresh token is dead too, it goes back to the login screen.
+- Show your profile name and the home timeline (`getTimeline`), 30 posts at a
+  time, loading more as you scroll (up to 600). Images, videos, links and
+  quotes appear as text placeholders for now.
+- Log out from the menu (`deleteSession`, then forget the tokens).
+
+Timeline keys: **R** refresh, **T** top, **B** bottom, **Space** /
+**Shift+Space** page down / up, **J** / **K** next / previous post, **M** load
+more. On the login screen, **Enter** in the password field logs in.
+
+To check on the Q10: install `qsky.apk`, log in with an app password, and
+confirm the header shows your name and PDS host and the timeline loads.
+Then leave it for a few hours (the access token lasts about 2 hours) and
+press **R** to check the token refresh.
 
 ### Current status (2026-11-14)
 
@@ -66,7 +92,7 @@ known which one BB10 objected to:
 - **Files in `META-INF/` not covered by the v1 signature:**
   `version-control-info.textproto` (now off via `vcsInfo { include false }`)
   and `com/android/build/gradle/app-metadata.properties` (AGP always adds it;
-  `scripts/build-tlstest.sh` deletes it and re-signs).
+  `scripts/build-apk.sh` deletes it and re-signs).
 - **Shortened resource paths** (`res/v9.xml` instead of
   `res/layout/activity_main.xml`). Now off via
   `android.enableResourceOptimizations=false` in `gradle.properties`.
@@ -131,19 +157,20 @@ email, for example), **W** saves it to the shared Downloads folder as
 `qsky-tls-report-<date>-<time>.txt`. Over USB/SMB that's the `downloads`
 folder in the `media` share.
 
-### Getting the APK
+### Getting the APKs
 
-Every push to `main` builds the APK with GitHub Actions:
+Every push to `main` builds both APKs with GitHub Actions:
 
 1. Open the repo's **Actions** tab, then the latest **Build APK** run.
-2. Download the **qsky-tlstest-apk** artifact (a zip containing
-   `qsky-tlstest.apk`).
+2. Download the **qsky-apk** artifact (a zip containing `qsky.apk`, the app)
+   or **qsky-tlstest-apk** (`qsky-tlstest.apk`, the TLS test).
 
 To build locally with the Android SDK installed:
 
 ```sh
-scripts/build-tlstest.sh
-# dist/qsky-tlstest.apk
+scripts/build-apk.sh            # both
+scripts/build-apk.sh app        # dist/qsky.apk
+scripts/build-apk.sh tlstest    # dist/qsky-tlstest.apk
 ```
 
 The script is what CI runs. It builds with Gradle, deletes AGP's unsigned
@@ -153,9 +180,9 @@ It uses `$ANDROID_HOME`, defaulting to `~/Android/Sdk`, and needs `python3`.
 Don't install the raw `./gradlew` output on the Q10; it still has the
 unsigned file.
 
-The APK is signed with a test key committed at `tlstest/qsky-test.keystore`
-(password `android`), so every build has the same signature and can install
-over the previous one.
+Both APKs are signed with a test key committed at
+`signing/qsky-test.keystore` (password `android`), so every build has the same
+signature and can install over the previous one.
 
 ### Installing on the Q10
 
@@ -314,12 +341,18 @@ Unauthenticated reads can use `https://public.api.bsky.app`.
 ## Repository layout
 
 ```
-scripts/build-tlstest.sh      Builds, strips, re-signs and inspects the APK
+app/                          QSky app (module, package app.qsky)
+  src/main/java/app/qsky/atproto/  XRPC client, session, login/refresh, feed parsing
+  src/main/java/app/qsky/ui/       Login and timeline screens
+  src/main/java/app/qsky/util/     Background thread helper, time formatting
+net/                          Shared networking (library module, app.qsky.net)
+  src/main/java/app/qsky/net/      OkHttp + Conscrypt client, TLS 1.2, trust roots
+  src/main/assets/certs/           Bundled root certificates (PEM)
 tlstest/                      TLS test app (module)
-  src/main/java/app/qsky/net/   Networking code to reuse in the real app
   src/main/java/app/qsky/tlstest/  Test screen and checks
-  src/main/assets/certs/        Bundled root certificates (PEM)
-.github/workflows/build.yml   Builds the APK on every push to main
+signing/qsky-test.keystore    Committed test signing key
+scripts/build-apk.sh          Builds, strips, re-signs and inspects the APKs
+.github/workflows/build.yml   Builds both APKs on every push to main
 ```
 
 ## References

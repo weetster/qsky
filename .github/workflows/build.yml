@@ -18,8 +18,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build, strip, re-sign and inspect APK
-        run: scripts/build-tlstest.sh
+      - name: Build, strip, re-sign and inspect APKs
+        run: scripts/build-apk.sh app tlstest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qsky-apk
+          path: dist/qsky.apk
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:

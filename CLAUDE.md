@@ -22,8 +22,10 @@ delivered as an Android APK that runs in the BB10 Android runtime. See
 
 ## Layout and build
 
-- `tlstest/` is the TLS test app module. Shared networking code lives in
-  `app.qsky.net` so the real app can reuse it.
+- `app/` is the QSky app, `tlstest/` the TLS test app. Shared networking
+  (`app.qsky.net`, bundled root certs) is the `net/` library module; both
+  apps depend on it. Get HTTP clients only from `HttpClients.shared()`.
+- Build APKs with `scripts/build-apk.sh` (it strips and re-signs; CI runs it).
 - GitHub Actions (`.github/workflows/build.yml`) builds the APK on every push to
   `main`. Check that run after pushing.
 - Cloud sessions may not have the Android SDK, and Maven Central may rate-limit
