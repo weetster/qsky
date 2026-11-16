@@ -100,6 +100,73 @@ public final class BskyClient {
         return call(nsid, null, body, true);
     }
 
+    // ---- Records in the user's own repo ----
+
+    /**
+     * {@code com.atproto.repo.createRecord} in the logged-in account's repo.
+     * Returns the response ({@code uri} and {@code cid} of the new record).
+     */
+    public JSONObject createRecord(String collection, JSONObject record) throws IOException {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("repo", requireSession().did);
+            body.put("collection", collection);
+            body.put("record", record);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        return post("com.atproto.repo.createRecord", body);
+    }
+
+    /** {@code com.atproto.repo.deleteRecord} for a record at {@code at://<own did>/<collection>/<rkey>}. */
+    public void deleteRecord(String atUri) throws IOException {
+        String[] parts = splitAtUri(atUri);
+        Session s = requireSession();
+        if (parts == null || !parts[0].equals(s.did)) {
+            throw new IOException("Not a record in your repo: " + atUri);
+        }
+        JSONObject body = new JSONObject();
+        try {
+            body.put("repo", s.did);
+            body.put("collection", parts[1]);
+            body.put("rkey", parts[2]);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        post("com.atproto.repo.deleteRecord", body);
+    }
+
+    /**
+     * {@code com.atproto.identity.resolveHandle}: the DID for a handle, or
+     * null if the handle doesn't resolve.
+     */
+    public String resolveHandle(String handle) throws IOException {
+        Map<String, String> q = new java.util.HashMap<String, String>();
+        q.put("handle", handle);
+        try {
+            String did = get("com.atproto.identity.resolveHandle", q).optString("did", "");
+            return did.startsWith("did:") ? did : null;
+        } catch (XrpcException e) {
+            if (e.status == 400 || e.status == 404) {
+                return null;
+            }
+            throw e;
+        }
+    }
+
+    /** "at://did/collection/rkey" -> {did, collection, rkey}, or null. */
+    static String[] splitAtUri(String uri) {
+        if (uri == null || !uri.startsWith("at://")) {
+            return null;
+        }
+        String[] parts = uri.substring("at://".length()).split("/");
+        if (parts.length != 3 || parts[0].length() == 0 || parts[1].length() == 0
+                || parts[2].length() == 0) {
+            return null;
+        }
+        return parts;
+    }
+
     private JSONObject call(String nsid, Map<String, String> params, JSONObject body, boolean isPost)
             throws IOException {
         Session s = requireSession();

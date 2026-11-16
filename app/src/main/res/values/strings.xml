@@ -23,13 +23,43 @@
     <string name="timeline_load_more">Load more (M)</string>
     <string name="timeline_end">End of timeline</string>
     <string name="timeline_empty">Your timeline is empty.</string>
-    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more · Enter open thread</string>
+    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more · Enter open thread · C new post · E reply · L like · S repost</string>
 
     <string name="thread_title">Thread</string>
     <string name="thread_by">Post by @%1$s</string>
     <string name="thread_not_found">This post was deleted or can\'t be found.</string>
-    <string name="thread_keys">Enter open post · R refresh · F focused post · Backspace back</string>
+    <string name="thread_keys">Enter open · E reply · L like · S repost · F focused post · R refresh · Backspace back</string>
 
+    <string name="compose_title">New post</string>
+    <string name="compose_reply_title">Reply to @%1$s</string>
+    <string name="compose_hint">What\'s up?</string>
+    <string name="compose_reply_hint">Write your reply</string>
+    <string name="compose_send">Post</string>
+    <string name="compose_sending">Posting…</string>
+    <string name="compose_left">%1$d left · Alt+Enter to post</string>
+    <string name="compose_too_long">Too long for Bluesky</string>
+    <string name="compose_discard">Discard this post?</string>
+    <string name="compose_discard_yes">Discard</string>
+    <string name="compose_keep">Keep writing</string>
+    <string name="compose_failed">Couldn\'t post: %1$s</string>
+    <string name="compose_timeout">The server took too long to answer. The post may have gone through: check your profile or the thread before posting again.</string>
+    <string name="compose_session_expired">Your session has expired, so this wasn\'t posted. Copy your text, then go back and log in again.</string>
+    <string name="posted">Posted</string>
+    <string name="reply_posted">Reply posted</string>
+
+    <string name="action_open">Open thread (Enter)</string>
+    <string name="action_reply">Reply (E)</string>
+    <string name="action_like">Like (L)</string>
+    <string name="action_unlike">Unlike (L)</string>
+    <string name="action_repost">Repost (S)</string>
+    <string name="action_unrepost">Undo repost (S)</string>
+    <string name="action_failed">Didn\'t work: %1$s</string>
+    <string name="reposted">Reposted. Press S again to undo.</string>
+    <string name="repost_undone">Repost undone</string>
+    <string name="reply_disabled">The author has limited who can reply to this post.</string>
+
+    <string name="menu_compose">New post (C)</string>
+    <string name="menu_reply">Reply (E)</string>
     <string name="menu_refresh">Refresh (R)</string>
     <string name="menu_logout">Log out</string>
     <string name="logout_confirm">Log out of %1$s?</string>

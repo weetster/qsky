@@ -13,19 +13,32 @@ import org.json.JSONObject;
  *
  * A row can also be a placeholder ("Post not found", "More replies") with
  * only {@link #text}, and {@link #uri} if opening it makes sense.
+ *
+ * The counts and the viewer's like/repost are mutable so the UI can show a
+ * like or repost straight away (UI thread only).
  */
 public final class FeedItem {
 
     /** at:// URI of the post. Empty for placeholders that can't be opened. */
     public final String uri;
+    /** CID of the post version shown; likes, reposts and replies refer to it. */
+    public final String cid;
+    /** Root of the thread this post replies to, or null if it's not a reply. */
+    public final String rootUri;
+    public final String rootCid;
     public final String authorHandle;
     public final String authorName;
     public final String text;
     /** ISO 8601; indexedAt, since createdAt is client-supplied and can be anything. */
     public final String indexedAt;
-    public final int replyCount;
-    public final int repostCount;
-    public final int likeCount;
+    public int replyCount;
+    public int repostCount;
+    public int likeCount;
+    /** URI of the user's like / repost record for this post, or null. */
+    public String viewerLike;
+    public String viewerRepost;
+    /** The author's reply settings don't let the user reply. */
+    public final boolean replyDisabled;
     /** Handle of the account that reposted it into the timeline, or null. */
     public final String repostedBy;
     /** Handle of the parent post's author if this is a reply ("" if unknown), or null. */
@@ -46,8 +59,13 @@ public final class FeedItem {
         }
         JSONObject author = obj(post, "author");
         JSONObject record = obj(post, "record");
+        JSONObject viewer = obj(post, "viewer");
+        JSONObject root = obj(obj(record, "reply"), "root");
 
         uri = post.optString("uri", "");
+        cid = post.optString("cid", "");
+        rootUri = root.optString("uri", null);
+        rootCid = root.optString("cid", null);
         authorHandle = author.optString("handle", "?");
         authorName = author.optString("displayName", "").trim();
         text = record.optString("text", "");
@@ -55,6 +73,9 @@ public final class FeedItem {
         replyCount = post.optInt("replyCount", 0);
         repostCount = post.optInt("repostCount", 0);
         likeCount = post.optInt("likeCount", 0);
+        viewerLike = viewer.optString("like", null);
+        viewerRepost = viewer.optString("repost", null);
+        replyDisabled = viewer.optBoolean("replyDisabled", false);
         this.repostedBy = repostedBy;
         this.replyTo = replyTo;
         embedSummary = summarizeEmbed(post.optJSONObject("embed"));
@@ -65,6 +86,9 @@ public final class FeedItem {
 
     private FeedItem(String note, String uri, int depth) {
         this.uri = uri != null ? uri : "";
+        cid = "";
+        rootUri = null;
+        rootCid = null;
         authorHandle = "";
         authorName = "";
         text = note;
@@ -72,6 +96,7 @@ public final class FeedItem {
         replyCount = 0;
         repostCount = 0;
         likeCount = 0;
+        replyDisabled = false;
         repostedBy = null;
         replyTo = null;
         embedSummary = null;
@@ -114,6 +139,11 @@ public final class FeedItem {
     /** Whether choosing this row should open a thread. */
     public boolean canOpen() {
         return !focused && uri.length() > 0;
+    }
+
+    /** Whether this is a real post that can be liked, reposted or replied to. */
+    public boolean isPost() {
+        return !placeholder && uri.length() > 0 && cid.length() > 0;
     }
 
     /** Parses the "feed" array of a getTimeline/getAuthorFeed response. */

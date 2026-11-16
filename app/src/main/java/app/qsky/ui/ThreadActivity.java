@@ -12,6 +12,7 @@ import android.widget.AdapterView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,7 +33,9 @@ import app.qsky.util.Background;
  * indented by depth. Choosing another post opens its thread on top.
  *
  * Keys: Enter open post, R refresh, F back to the focused post,
- * Backspace back, plus T / B / Space / Shift+Space / J / K as in the timeline.
+ * Backspace back, C new post, E reply, L like, S repost, plus T / B /
+ * Space / Shift+Space / J / K as in the timeline. Long-press for the same
+ * actions; the menu's Reply answers the focused post.
  */
 public class ThreadActivity extends Activity {
 
@@ -49,6 +52,7 @@ public class ThreadActivity extends Activity {
     private ProgressBar progress;
     private ListView list;
     private PostAdapter adapter;
+    private PostActions actions;
     private int focusIndex;
     private boolean loading;
 
@@ -76,10 +80,27 @@ public class ThreadActivity extends Activity {
         subtitle.setText(R.string.thread_keys);
         adapter = new PostAdapter(this);
         list.setAdapter(adapter);
+        actions = new PostActions(this, adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 openRow(position);
+            }
+        });
+        list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
+                FeedItem item = itemAt(position);
+                if (item == null) {
+                    return false;
+                }
+                actions.showMenu(item, new PostActions.Opener() {
+                    @Override
+                    public void open(FeedItem i) {
+                        ThreadActivity.open(ThreadActivity.this, i.uri);
+                    }
+                });
+                return true;
             }
         });
         load();
@@ -123,11 +144,7 @@ public class ThreadActivity extends Activity {
     private void onLoadFailed(Exception error) {
         if (error instanceof SessionExpiredException) {
             // Drop the timeline and any open threads underneath.
-            Intent i = new Intent(this, LoginActivity.class)
-                    .putExtra(TimelineActivity.EXTRA_MESSAGE, getString(R.string.session_expired))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(i);
-            finish();
+            LoginActivity.reopenAfterExpiry(this);
             return;
         }
         boolean gone = error instanceof XrpcException && ((XrpcException) error).is("NotFound");
@@ -144,12 +161,27 @@ public class ThreadActivity extends Activity {
     }
 
     private void openRow(int position) {
-        if (position < 0 || position >= adapter.getCount()) {
-            return;
-        }
-        FeedItem item = adapter.getItem(position);
-        if (item.canOpen()) {
+        FeedItem item = itemAt(position);
+        if (item != null && item.canOpen()) {
             open(this, item.uri);
+        }
+    }
+
+    private FeedItem itemAt(int position) {
+        return position >= 0 && position < adapter.getCount() ? adapter.getItem(position) : null;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PostActions.REQUEST_COMPOSE && resultCode == RESULT_OK) {
+            boolean isReply = data != null
+                    && data.getStringExtra(ComposeActivity.EXTRA_PARENT_URI) != null;
+            Toast.makeText(this, isReply ? R.string.reply_posted : R.string.posted,
+                    Toast.LENGTH_SHORT).show();
+            if (isReply) {
+                load(); // Show the new reply.
+            }
         }
     }
 
@@ -189,6 +221,15 @@ public class ThreadActivity extends Activity {
                     finish();
                 }
                 return true;
+            case KeyEvent.KEYCODE_C:
+            case KeyEvent.KEYCODE_E:
+            case KeyEvent.KEYCODE_L:
+            case KeyEvent.KEYCODE_S:
+                if (event.getRepeatCount() == 0) {
+                    TimelineActivity.postKey(actions, event.getKeyCode(),
+                            itemAt(ListKeys.current(list)));
+                }
+                return true;
             default:
                 return ListKeys.handle(list, adapter.getCount(), event);
         }
@@ -198,8 +239,12 @@ public class ThreadActivity extends Activity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
+        menu.add(Menu.NONE, R.id.menu_reply, Menu.NONE, R.string.menu_reply)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         menu.add(Menu.NONE, R.id.menu_refresh, Menu.NONE, R.string.menu_refresh)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        menu.add(Menu.NONE, R.id.menu_compose, Menu.NONE, R.string.menu_compose)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         return true;
     }
 
@@ -207,6 +252,15 @@ public class ThreadActivity extends Activity {
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == R.id.menu_refresh) {
             load();
+            return true;
+        }
+        if (item.getItemId() == R.id.menu_reply) {
+            // The post the thread was opened on, not whatever is scrolled to.
+            actions.reply(itemAt(focusIndex));
+            return true;
+        }
+        if (item.getItemId() == R.id.menu_compose) {
+            actions.compose();
             return true;
         }
         return super.onOptionsItemSelected(item);

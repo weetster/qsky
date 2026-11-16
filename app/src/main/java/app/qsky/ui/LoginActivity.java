@@ -182,6 +182,18 @@ public class LoginActivity extends Activity {
         return url.startsWith("https://") ? url.substring("https://".length()) : url;
     }
 
+    /**
+     * The session expired somewhere deep in the app: drop every screen and
+     * show the login form with a note.
+     */
+    static void reopenAfterExpiry(Activity from) {
+        Intent i = new Intent(from, LoginActivity.class)
+                .putExtra(TimelineActivity.EXTRA_MESSAGE, from.getString(R.string.session_expired))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        from.startActivity(i);
+        from.finish();
+    }
+
     /** Back from login leaves the app rather than returning to a dead timeline. */
     @Override
     public void onBackPressed() {

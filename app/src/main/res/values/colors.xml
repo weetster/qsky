@@ -5,4 +5,5 @@
     <color name="divider">#FF2E3640</color>
     <color name="focus_bg">#FF1A2633</color>
     <color name="error">#FFFF6B6B</color>
+    <color name="warning">#FFFFB454</color>
 </resources>

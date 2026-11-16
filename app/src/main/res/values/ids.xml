@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Menu items added in code. -->
+    <item name="menu_send" type="id" />
+    <item name="menu_reply" type="id" />
+</resources>

@@ -14,6 +14,7 @@ import android.widget.AdapterView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.HashMap;
 import java.util.List;
@@ -35,7 +36,8 @@ import app.qsky.util.Background;
  * stored session.
  *
  * Keys: R refresh, T top, B bottom, Space / Shift+Space page down / up,
- * J / K next / previous post, M load more, Enter open the post's thread.
+ * J / K next / previous post, M load more, Enter open the post's thread,
+ * C new post, E reply, L like, S repost. Long-press a post for the same actions.
  */
 public class TimelineActivity extends Activity {
 
@@ -52,6 +54,7 @@ public class TimelineActivity extends Activity {
     private ListView list;
     private TextView footer;
     private PostAdapter adapter;
+    private PostActions actions;
 
     private String cursor;
     private boolean loading;
@@ -90,10 +93,27 @@ public class TimelineActivity extends Activity {
         list.addFooterView(footer, null, false);
         adapter = new PostAdapter(this);
         list.setAdapter(adapter);
+        actions = new PostActions(this, adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 openThread(position);
+            }
+        });
+        list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
+                FeedItem item = itemAt(position);
+                if (item == null) {
+                    return false;
+                }
+                actions.showMenu(item, new PostActions.Opener() {
+                    @Override
+                    public void open(FeedItem i) {
+                        ThreadActivity.open(TimelineActivity.this, i.uri);
+                    }
+                });
+                return true;
             }
         });
         list.setOnScrollListener(new AbsListView.OnScrollListener() {
@@ -243,11 +263,31 @@ public class TimelineActivity extends Activity {
     }
 
     private void openThread(int position) {
-        if (position >= 0 && position < adapter.getCount()) {
-            FeedItem item = adapter.getItem(position);
-            if (item.canOpen()) {
-                ThreadActivity.open(this, item.uri);
-            }
+        FeedItem item = itemAt(position);
+        if (item != null && item.canOpen()) {
+            ThreadActivity.open(this, item.uri);
+        }
+    }
+
+    /** The row at {@code position}, or null for the footer or out of range. */
+    private FeedItem itemAt(int position) {
+        return position >= 0 && position < adapter.getCount() ? adapter.getItem(position) : null;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PostActions.REQUEST_COMPOSE || resultCode != RESULT_OK) {
+            return;
+        }
+        String parent = data != null ? data.getStringExtra(ComposeActivity.EXTRA_PARENT_URI) : null;
+        if (parent != null) {
+            // Stay where we are in the timeline.
+            actions.replyPosted(parent);
+            Toast.makeText(this, R.string.reply_posted, Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, R.string.posted, Toast.LENGTH_SHORT).show();
+            refresh();
         }
     }
 
@@ -282,9 +322,41 @@ public class TimelineActivity extends Activity {
                     loadMore();
                 }
                 return true;
+            case KeyEvent.KEYCODE_C:
+            case KeyEvent.KEYCODE_E:
+            case KeyEvent.KEYCODE_L:
+            case KeyEvent.KEYCODE_S:
+                if (event.getRepeatCount() == 0) {
+                    postKey(event.getKeyCode(), itemAt(ListKeys.current(list)));
+                }
+                return true;
             default:
                 return ListKeys.handle(list, adapter.getCount(), event);
         }
+    }
+
+    /** C new post, E reply, L like, S repost (on {@code item}, the current post). */
+    static void postKey(PostActions actions, int keyCode, FeedItem item) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_C:
+                actions.compose();
+                break;
+            case KeyEvent.KEYCODE_E:
+                actions.reply(item);
+                break;
+            case KeyEvent.KEYCODE_L:
+                actions.toggleLike(item);
+                break;
+            case KeyEvent.KEYCODE_S:
+                actions.toggleRepost(item);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void postKey(int keyCode, FeedItem item) {
+        postKey(actions, keyCode, item);
     }
 
     // ---- Menu ----
@@ -300,6 +372,10 @@ public class TimelineActivity extends Activity {
         int id = item.getItemId();
         if (id == R.id.menu_refresh) {
             refresh();
+            return true;
+        }
+        if (id == R.id.menu_compose) {
+            actions.compose();
             return true;
         }
         if (id == R.id.menu_logout) {

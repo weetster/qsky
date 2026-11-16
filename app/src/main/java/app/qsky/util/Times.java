@@ -77,6 +77,13 @@ public final class Times {
         return new SimpleDateFormat(sameYear ? "d MMM" : "d MMM yyyy", Locale.US).format(new java.util.Date(t));
     }
 
+    /** The current time as "2026-11-14T12:34:56.789Z", for record createdAt fields. */
+    public static String nowIso() {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return f.format(new java.util.Date());
+    }
+
     /** "14 Nov 2026, 12:34" in the phone's time zone, or "" if unparseable. */
     public static String absolute(String iso) {
         long t = parseIso(iso);

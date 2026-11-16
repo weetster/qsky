@@ -44,7 +44,8 @@ client. So far it can:
 
 Timeline keys: **R** refresh, **T** top, **B** bottom, **Space** /
 **Shift+Space** page down / up, **J** / **K** next / previous post, **M** load
-more, **Enter** open the post's thread. On the login screen, **Enter** in the
+more, **Enter** open the post's thread, **C** new post, **E** reply, **L**
+like, **S** repost (see step 4). On the login screen, **Enter** in the
 password field logs in.
 
 Still to check on the Q10: leave the app for a few hours (the access token
@@ -62,14 +63,47 @@ parents):
   "N more replies" row opens that post's thread. Deleted and blocked posts
   show as grey notes. A thread is capped at 400 rows.
 
-Thread keys: **Enter** open post, **F** back to the focused post, **R**
-refresh, **Backspace** back, plus **T** / **B** / **Space** / **Shift+Space** /
-**J** / **K** as in the timeline. Keys act on the post at the top of the
+Thread keys: **Enter** open post, **E** reply, **L** like, **S** repost,
+**F** back to the focused post, **R** refresh, **Backspace** back, plus
+**T** / **B** / **Space** / **Shift+Space** / **J** / **K** as in the
+timeline. Keys act on the post at the top of the
 screen.
 
 To check on the Q10: open a reply from the timeline and confirm its parents
 show above it; open a post with many replies and follow a "more replies" row;
 check **J**/**K** then **Enter** opens the post you expect.
+
+**Step 4: post, like, repost, reply — written, not yet tried on the Q10.**
+All four write records to your own repo with `com.atproto.repo.createRecord`,
+and undoing a like or repost uses `deleteRecord`.
+
+- **New post** (**C**, or the menu) and **reply** (**E**) open a compose
+  screen. A counter shows how many of Bluesky's 300 characters are left
+  (counted as graphemes, so an emoji counts as one); it turns orange near
+  the limit and red past it. **Alt+Enter** or the Post button sends it.
+  Back asks before throwing away text.
+- Replies quote the post you're answering and point at the thread's root,
+  so they land in the right thread.
+- `@handle` mentions, `https://` links and `#tags` become rich-text
+  facets, with UTF-8 byte offsets. Mentions are resolved to DIDs with
+  `resolveHandle`; a handle that doesn't resolve stays plain text.
+- **Like** (**L**) and **repost** (**S**) show straight away and are
+  rolled back if the server says no. Press the key again to undo. Your own
+  likes and reposts show in bold blue in the counts line.
+- Long-press any post for a menu: open thread, reply, like, repost.
+- In a thread, the menu's **Reply** answers the focused post; after
+  replying, the thread reloads to show it. In the timeline, a reply bumps
+  the reply count and keeps your place; a new post refreshes the timeline.
+- If the author limits who can reply, QSky says so instead of opening
+  the compose screen.
+
+To check on the Q10: post, then reply to it from its thread and confirm the
+reply appears under it; like and repost a post, then undo both; post text
+with an emoji, an `@mention`, a link and a `#tag` and check all three are
+clickable in the official app; check **Alt+Enter** sends (if the BB10
+runtime eats it, use the Post button and tell me). Grapheme counting uses
+Android 4.2's `BreakIterator`, which may count newer emoji sequences (like
+👨‍👩‍👧) as more than one, so the counter could be stricter than Bluesky.
 
 ### Current status (2026-11-14)
 

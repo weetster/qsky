@@ -28,6 +28,13 @@
             android:configChanges="orientation|keyboard|keyboardHidden|screenSize" />
 
         <activity
+            android:name=".ui.ComposeActivity"
+            android:exported="false"
+            android:label="@string/compose_title"
+            android:configChanges="orientation|keyboard|keyboardHidden|screenSize"
+            android:windowSoftInputMode="adjustResize|stateVisible" />
+
+        <activity
             android:name=".ui.LoginActivity"
             android:exported="false"
             android:label="@string/login_title"

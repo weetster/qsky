@@ -35,6 +35,7 @@ final class PostAdapter extends BaseAdapter {
 
     private final LayoutInflater inflater;
     private final int secondary;
+    private final int accent;
     private final int focusBackground;
     private final int padding;
     private final int indent;
@@ -43,6 +44,7 @@ final class PostAdapter extends BaseAdapter {
     PostAdapter(Context context) {
         inflater = LayoutInflater.from(context);
         secondary = context.getResources().getColor(R.color.text_secondary);
+        accent = context.getResources().getColor(R.color.accent);
         focusBackground = context.getResources().getColor(R.color.focus_bg);
         float density = context.getResources().getDisplayMetrics().density;
         padding = Math.round(12 * density);
@@ -157,8 +159,28 @@ final class PostAdapter extends BaseAdapter {
         h.body.setText(item.text);
         h.body.setVisibility(item.text.length() > 0 ? View.VISIBLE : View.GONE);
         show(h.embed, item.embedSummary);
-        h.counts.setText(item.replyCount + " replies   " + item.repostCount + " reposts   "
-                + item.likeCount + " likes");
+        SpannableStringBuilder counts = new SpannableStringBuilder();
+        counts.append(count(item.replyCount, "reply", "replies")).append("   ");
+        appendCount(counts, count(item.repostCount, "repost", "reposts"), item.viewerRepost != null);
+        counts.append("   ");
+        appendCount(counts, count(item.likeCount, "like", "likes"), item.viewerLike != null);
+        h.counts.setText(counts);
+    }
+
+    /** Appends a count, in bold accent colour if it includes the user's own like or repost. */
+    private void appendCount(SpannableStringBuilder sb, String text, boolean mine) {
+        int start = sb.length();
+        sb.append(text);
+        if (mine) {
+            sb.setSpan(new ForegroundColorSpan(accent), start, sb.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new StyleSpan(Typeface.BOLD), start, sb.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+    }
+
+    private static String count(int n, String one, String many) {
+        return n + " " + (n == 1 ? one : many);
     }
 
     private static void show(TextView tv, String text) {
