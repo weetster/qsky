@@ -106,7 +106,7 @@ runtime eats it, use the Post button and tell me). Grapheme counting uses
 Android 4.2's `BreakIterator`, which may count newer emoji sequences (like
 👨‍👩‍👧) as more than one, so the counter could be stricter than Bluesky.
 
-**Step 5a: image thumbnails — written, not yet tried on the Q10.** Posting
+**Step 5a: image thumbnails — working on the Q10** (confirmed 2026-11-23). Posting
 images is step 5b, not started.
 
 - Posts show their pictures as thumbnails: one picture at its own shape
