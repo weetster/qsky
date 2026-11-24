@@ -32,7 +32,7 @@ import app.qsky.util.Background;
  * replies to, then the post itself (highlighted), then its replies,
  * indented by depth. Choosing another post opens its thread on top.
  *
- * Keys: Enter open post, R refresh, F back to the focused post,
+ * Keys: Enter open post, I view the post's images, R refresh, F back to the focused post,
  * Backspace back, C new post, E reply, L like, S repost, plus T / B /
  * Space / Shift+Space / J / K as in the timeline. Long-press for the same
  * actions; the menu's Reply answers the focused post.
@@ -223,6 +223,7 @@ public class ThreadActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_C:
             case KeyEvent.KEYCODE_E:
+            case KeyEvent.KEYCODE_I:
             case KeyEvent.KEYCODE_L:
             case KeyEvent.KEYCODE_S:
                 if (event.getRepeatCount() == 0) {

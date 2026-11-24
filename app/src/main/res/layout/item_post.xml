@@ -33,16 +33,42 @@
         android:layout_marginTop="2dp"
         android:textSize="15sp" />
 
-    <TextView
-        android:id="@+id/embed"
+    <app.qsky.ui.ImageGrid
+        android:id="@+id/images"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:maxLines="3"
-        android:ellipsize="end"
-        android:textColor="@color/text_secondary"
-        android:textSize="13sp"
+        android:layout_marginTop="6dp"
         android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/embed_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/embed_thumb"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginRight="8dp"
+            android:background="@color/image_placeholder"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/embed"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/counts"

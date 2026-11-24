@@ -30,6 +30,7 @@ import app.qsky.atproto.Session;
 import app.qsky.atproto.SessionExpiredException;
 import app.qsky.atproto.SessionStore;
 import app.qsky.util.Background;
+import app.qsky.util.ImageLoader;
 
 /**
  * Home timeline. Launcher activity: sends the user to log in if there's no
@@ -37,7 +38,8 @@ import app.qsky.util.Background;
  *
  * Keys: R refresh, T top, B bottom, Space / Shift+Space page down / up,
  * J / K next / previous post, M load more, Enter open the post's thread,
- * C new post, E reply, L like, S repost. Long-press a post for the same actions.
+ * I view the post's images, C new post, E reply, L like, S repost.
+ * Long-press a post for the same actions. The menu turns images on or off.
  */
 public class TimelineActivity extends Activity {
 
@@ -247,6 +249,14 @@ public class TimelineActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (adapter != null) {
+            adapter.setShowImages(Prefs.showImages(this));
+        }
+    }
+
     private void showIdentity(Session s, JSONObject profile) {
         String name = profile != null ? profile.optString("displayName", "").trim() : "";
         String handle = s != null ? s.handle : "";
@@ -324,6 +334,7 @@ public class TimelineActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_C:
             case KeyEvent.KEYCODE_E:
+            case KeyEvent.KEYCODE_I:
             case KeyEvent.KEYCODE_L:
             case KeyEvent.KEYCODE_S:
                 if (event.getRepeatCount() == 0) {
@@ -335,9 +346,12 @@ public class TimelineActivity extends Activity {
         }
     }
 
-    /** C new post, E reply, L like, S repost (on {@code item}, the current post). */
+    /** C new post, E reply, I images, L like, S repost (on {@code item}, the current post). */
     static void postKey(PostActions actions, int keyCode, FeedItem item) {
         switch (keyCode) {
+            case KeyEvent.KEYCODE_I:
+                actions.viewImages(item);
+                break;
             case KeyEvent.KEYCODE_C:
                 actions.compose();
                 break;
@@ -368,6 +382,16 @@ public class TimelineActivity extends Activity {
     }
 
     @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem images = menu.findItem(R.id.menu_images);
+        if (images != null) {
+            images.setTitle(Prefs.showImages(this) ? R.string.menu_hide_images
+                    : R.string.menu_show_images);
+        }
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.menu_refresh) {
@@ -376,6 +400,15 @@ public class TimelineActivity extends Activity {
         }
         if (id == R.id.menu_compose) {
             actions.compose();
+            return true;
+        }
+        if (id == R.id.menu_images) {
+            boolean show = !Prefs.showImages(this);
+            Prefs.setShowImages(this, show);
+            adapter.setShowImages(show);
+            if (!show) {
+                ImageLoader.get(this).clearCache();
+            }
             return true;
         }
         if (id == R.id.menu_logout) {

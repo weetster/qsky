@@ -10,6 +10,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -17,10 +18,14 @@ import java.util.List;
 
 import app.qsky.R;
 import app.qsky.atproto.FeedItem;
+import app.qsky.atproto.PostEmbed;
+import app.qsky.util.ImageLoader;
 import app.qsky.util.Times;
 
 /**
- * Post rows: context line, author + time, text, embed summary, counts.
+ * Post rows: context line, author + time, text, thumbnails, link card or
+ * quote (text with a small thumbnail), counts. With images off, pictures
+ * are a text placeholder like "[2 images]".
  * Thread rows are indented by reply depth, and the focused post is
  * highlighted with a larger font and its full date. Placeholders are a
  * single line of grey text.
@@ -39,16 +44,34 @@ final class PostAdapter extends BaseAdapter {
     private final int focusBackground;
     private final int padding;
     private final int indent;
+    private final int cardThumbSize;
+    private final Context context;
+    private final ImageLoader loader;
     private final List<FeedItem> items = new ArrayList<FeedItem>();
+    private boolean showImages;
 
     PostAdapter(Context context) {
+        this.context = context;
         inflater = LayoutInflater.from(context);
+        loader = ImageLoader.get(context);
+        showImages = Prefs.showImages(context);
         secondary = context.getResources().getColor(R.color.text_secondary);
         accent = context.getResources().getColor(R.color.accent);
         focusBackground = context.getResources().getColor(R.color.focus_bg);
         float density = context.getResources().getDisplayMetrics().density;
         padding = Math.round(12 * density);
         indent = Math.round(14 * density);
+        cardThumbSize = Math.round(56 * density);
+    }
+
+    /** Turns thumbnails on or off. Returns true if that changed anything. */
+    boolean setShowImages(boolean show) {
+        if (show == showImages) {
+            return false;
+        }
+        showImages = show;
+        notifyDataSetChanged();
+        return true;
     }
 
     void replace(List<FeedItem> newItems) {
@@ -119,7 +142,9 @@ final class PostAdapter extends BaseAdapter {
         }
         v.setPadding(padding + indentFor(item), v.getPaddingTop(), padding, v.getPaddingBottom());
         v.setBackgroundColor(item.focused ? focusBackground : 0);
-        bind(h, item);
+        int width = parent.getWidth() > 0 ? parent.getWidth()
+                : context.getResources().getDisplayMetrics().widthPixels;
+        bind(h, item, width - v.getPaddingLeft() - v.getPaddingRight());
         return v;
     }
 
@@ -127,7 +152,7 @@ final class PostAdapter extends BaseAdapter {
         return Math.min(item.depth, MAX_INDENT) * indent;
     }
 
-    private void bind(Holder h, FeedItem item) {
+    private void bind(Holder h, final FeedItem item, int contentWidth) {
         String context = null;
         boolean indentShowsParent = item.depth > 0 && item.depth <= MAX_INDENT;
         if (item.repostedBy != null) {
@@ -158,13 +183,49 @@ final class PostAdapter extends BaseAdapter {
         h.body.setTextSize(item.focused ? 17 : 15);
         h.body.setText(item.text);
         h.body.setVisibility(item.text.length() > 0 ? View.VISIBLE : View.GONE);
-        show(h.embed, item.embedSummary);
+        bindEmbed(h, item, contentWidth);
         SpannableStringBuilder counts = new SpannableStringBuilder();
         counts.append(count(item.replyCount, "reply", "replies")).append("   ");
         appendCount(counts, count(item.repostCount, "repost", "reposts"), item.viewerRepost != null);
         counts.append("   ");
         appendCount(counts, count(item.likeCount, "like", "likes"), item.viewerLike != null);
         h.counts.setText(counts);
+    }
+
+    private void bindEmbed(Holder h, final FeedItem item, int contentWidth) {
+        PostEmbed e = item.embed;
+        boolean pictures = showImages && !e.images.isEmpty();
+        if (pictures) {
+            h.images.setVisibility(View.VISIBLE);
+            h.images.setImages(e.images, e.video, contentWidth, loader,
+                    e.video ? null : new ImageGrid.OnImageClick() {
+                        @Override
+                        public void onImageClick(int index) {
+                            ImageViewerActivity.open(context, item.embed.images, index);
+                        }
+                    });
+        } else {
+            h.images.clear(loader);
+            h.images.setVisibility(View.GONE);
+        }
+
+        String media = pictures && !e.video ? null : e.mediaSummary;
+        String text = media == null ? e.cardSummary
+                : e.cardSummary == null ? media : media + " " + e.cardSummary;
+        if (text == null) {
+            h.embedRow.setVisibility(View.GONE);
+            loader.cancel(h.embedThumb);
+            return;
+        }
+        h.embedRow.setVisibility(View.VISIBLE);
+        h.embed.setText(text);
+        if (showImages && e.cardThumb != null) {
+            h.embedThumb.setVisibility(View.VISIBLE);
+            loader.load(h.embedThumb, e.cardThumb, cardThumbSize, cardThumbSize, true, null);
+        } else {
+            loader.cancel(h.embedThumb);
+            h.embedThumb.setVisibility(View.GONE);
+        }
     }
 
     /** Appends a count, in bold accent colour if it includes the user's own like or repost. */
@@ -196,6 +257,9 @@ final class PostAdapter extends BaseAdapter {
         final TextView context;
         final TextView header;
         final TextView body;
+        final ImageGrid images;
+        final View embedRow;
+        final ImageView embedThumb;
         final TextView embed;
         final TextView counts;
 
@@ -203,6 +267,9 @@ final class PostAdapter extends BaseAdapter {
             context = (TextView) v.findViewById(R.id.context);
             header = (TextView) v.findViewById(R.id.header);
             body = (TextView) v.findViewById(R.id.body);
+            images = (ImageGrid) v.findViewById(R.id.images);
+            embedRow = v.findViewById(R.id.embed_row);
+            embedThumb = (ImageView) v.findViewById(R.id.embed_thumb);
             embed = (TextView) v.findViewById(R.id.embed);
             counts = (TextView) v.findViewById(R.id.counts);
         }

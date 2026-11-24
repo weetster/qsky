@@ -23,7 +23,8 @@ import app.qsky.util.Background;
  * can be in a list more than once (reposted by two people, say), so every
  * row with the post's URI is updated.
  *
- * Keys (handled by the activities): C new post, E reply, L like, S repost.
+ * Keys (handled by the activities): C new post, E reply, I images, L like,
+ * S repost.
  */
 final class PostActions {
 
@@ -49,6 +50,13 @@ final class PostActions {
 
     void compose() {
         ComposeActivity.newPost(activity, REQUEST_COMPOSE);
+    }
+
+    /** Opens the post's pictures (or its quoted post's) full screen. */
+    void viewImages(FeedItem item) {
+        if (item != null && !item.placeholder) {
+            ImageViewerActivity.openFor(activity, item);
+        }
     }
 
     void reply(FeedItem item) {
@@ -153,7 +161,7 @@ final class PostActions {
     }
 
     /**
-     * Long-press menu: reply, like, repost and, if {@code opener} isn't null,
+     * Long-press menu: view images, reply, like, repost and, if {@code opener} isn't null,
      * open the thread.
      */
     void showMenu(final FeedItem item, final Opener opener) {
@@ -171,6 +179,15 @@ final class PostActions {
                 @Override
                 public void run() {
                     opener.open(item);
+                }
+            });
+        }
+        if (!item.embed.viewable().isEmpty()) {
+            labels.add(activity.getString(R.string.action_images));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    ImageViewerActivity.openFor(activity, item);
                 }
             });
         }

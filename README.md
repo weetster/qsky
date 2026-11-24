@@ -38,8 +38,8 @@ client. So far it can:
   refresh it with `refreshSession` when the server says the access token has
   expired. If the refresh token is dead too, it goes back to the login screen.
 - Show your profile name and the home timeline (`getTimeline`), 30 posts at a
-  time, loading more as you scroll (up to 600). Images, videos, links and
-  quotes appear as text placeholders for now.
+  time, loading more as you scroll (up to 600). Pictures, link cards and
+  quotes show with thumbnails (step 5).
 - Log out from the menu (`deleteSession`, then forget the tokens).
 
 Timeline keys: **R** refresh, **T** top, **B** bottom, **Space** /
@@ -51,7 +51,7 @@ password field logs in.
 Still to check on the Q10: leave the app for a few hours (the access token
 lasts about 2 hours) and press **R** to check the token refresh.
 
-**Step 3: threads — written, not yet tried on the Q10.** Tap a post, or press
+**Step 3: threads — working on the Q10.** Tap a post, or press
 **Enter**, to open its thread (`getPostThread`, 6 reply levels, up to 40
 parents):
 
@@ -73,7 +73,8 @@ To check on the Q10: open a reply from the timeline and confirm its parents
 show above it; open a post with many replies and follow a "more replies" row;
 check **J**/**K** then **Enter** opens the post you expect.
 
-**Step 4: post, like, repost, reply — written, not yet tried on the Q10.**
+**Step 4: post, like, repost, reply — working on the Q10** (confirmed
+2026-11-23).
 All four write records to your own repo with `com.atproto.repo.createRecord`,
 and undoing a like or repost uses `deleteRecord`.
 
@@ -104,6 +105,38 @@ clickable in the official app; check **Alt+Enter** sends (if the BB10
 runtime eats it, use the Post button and tell me). Grapheme counting uses
 Android 4.2's `BreakIterator`, which may count newer emoji sequences (like
 👨‍👩‍👧) as more than one, so the counter could be stricter than Bluesky.
+
+**Step 5a: image thumbnails — written, not yet tried on the Q10.** Posting
+images is step 5b, not started.
+
+- Posts show their pictures as thumbnails: one picture at its own shape
+  (kept between a wide strip and 60% of the width tall), two or three side
+  by side, four in a 2×2 grid. A video shows its poster frame with a
+  **VIDEO** badge; it can't be played.
+- Link cards and quoted posts get a small thumbnail beside their text (the
+  link's image, or the quoted post's first picture).
+- Lists only ever fetch the feed's `thumb` URLs. The full-size picture is
+  fetched only in the viewer.
+- **I** (or tapping a picture, or the long-press menu) opens the post's
+  pictures full screen, or the quoted post's if it has none of its own. In
+  the viewer: **Space** / **N** next, **Shift+Space** / **P** previous,
+  **A** show or hide the alt text, **Backspace** back. Tapping the right or
+  left third of the screen also goes forward or back.
+- Menu → **Hide images** turns thumbnails off (posts go back to text
+  placeholders like `[2 images]`) and frees the image memory. It's remembered.
+- Memory: images are downloaded with the app's one OkHttp client, decoded
+  straight to the size they're shown at in RGB_565 (2 bytes a pixel), and
+  kept in an LRU cache of at most 12 MB (an eighth of the heap if that's
+  smaller), which is emptied when Android says memory is low. There's no
+  disk cache yet, so images download again after the app restarts. Rows
+  scrolled past stop loading; the newest rows load first.
+
+To check on the Q10: scroll the timeline quickly up and down for a while
+and watch for blank thumbnails that never fill in, a picture on the wrong
+post, stutter, or a crash; open a thread with pictures; press **I** on a
+post with 4 pictures and step through them with alt text; open a quote of a
+post with a picture; try **Hide images**, then **Show images**. If the app
+gets slow or closes after long scrolling, tell me (memory).
 
 ### Current status (2026-11-14)
 

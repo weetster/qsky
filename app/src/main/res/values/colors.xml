@@ -6,4 +6,5 @@
     <color name="focus_bg">#FF1A2633</color>
     <color name="error">#FFFF6B6B</color>
     <color name="warning">#FFFFB454</color>
+    <color name="image_placeholder">#FF1E252D</color>
 </resources>

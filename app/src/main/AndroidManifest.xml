@@ -28,6 +28,12 @@
             android:configChanges="orientation|keyboard|keyboardHidden|screenSize" />
 
         <activity
+            android:name=".ui.ImageViewerActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen"
+            android:configChanges="orientation|keyboard|keyboardHidden|screenSize" />
+
+        <activity
             android:name=".ui.ComposeActivity"
             android:exported="false"
             android:label="@string/compose_title"

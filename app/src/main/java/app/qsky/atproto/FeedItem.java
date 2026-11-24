@@ -8,8 +8,8 @@ import org.json.JSONObject;
 
 /**
  * One post row, flattened to what the list shows: a timeline entry
- * (app.bsky.feed.defs#feedViewPost) or a post in a thread. Embeds are
- * summarised as text until images are supported.
+ * (app.bsky.feed.defs#feedViewPost) or a post in a thread. Pictures, link
+ * cards and quotes are in {@link #embed}.
  *
  * A row can also be a placeholder ("Post not found", "More replies") with
  * only {@link #text}, and {@link #uri} if opening it makes sense.
@@ -43,8 +43,8 @@ public final class FeedItem {
     public final String repostedBy;
     /** Handle of the parent post's author if this is a reply ("" if unknown), or null. */
     public final String replyTo;
-    /** Short description of images, link card or quote, or null. */
-    public final String embedSummary;
+    /** Pictures, video poster, link card and quoted post. Never null. */
+    public final PostEmbed embed;
 
     /** Thread rows: reply depth below the focused post (0 for it and its parents). */
     public final int depth;
@@ -78,7 +78,7 @@ public final class FeedItem {
         replyDisabled = viewer.optBoolean("replyDisabled", false);
         this.repostedBy = repostedBy;
         this.replyTo = replyTo;
-        embedSummary = summarizeEmbed(post.optJSONObject("embed"));
+        embed = PostEmbed.parse(post.optJSONObject("embed"));
         this.depth = depth;
         this.focused = focused;
         placeholder = false;
@@ -99,7 +99,7 @@ public final class FeedItem {
         replyDisabled = false;
         repostedBy = null;
         replyTo = null;
-        embedSummary = null;
+        embed = PostEmbed.NONE;
         this.depth = depth;
         focused = false;
         placeholder = true;
@@ -159,90 +159,6 @@ public final class FeedItem {
             }
         }
         return out;
-    }
-
-    private static String summarizeEmbed(JSONObject embed) {
-        if (embed == null) {
-            return null;
-        }
-        String type = embed.optString("$type", "");
-        if (type.startsWith("app.bsky.embed.images")) {
-            int n = arrayLength(embed, "images");
-            return n == 1 ? "[image]" : "[" + n + " images]";
-        }
-        if (type.startsWith("app.bsky.embed.video")) {
-            return "[video]";
-        }
-        if (type.startsWith("app.bsky.embed.external")) {
-            JSONObject ext = obj(embed, "external");
-            String title = ext.optString("title", "").trim();
-            String uri = ext.optString("uri", "");
-            return "[link: " + (title.length() > 0 ? title : uri) + "]";
-        }
-        if (type.startsWith("app.bsky.embed.recordWithMedia")) {
-            String media = summarizeEmbed(embed.optJSONObject("media"));
-            String rec = summarizeEmbed(wrapRecord(embed.optJSONObject("record")));
-            return join(media, rec);
-        }
-        if (type.startsWith("app.bsky.embed.record")) {
-            return summarizeEmbed(wrapRecord(embed));
-        }
-        if ("quote".equals(type)) {
-            JSONObject rec = obj(embed, "record");
-            String recType = rec.optString("$type", "");
-            if (recType.endsWith("#viewRecord")) {
-                String who = obj(rec, "author").optString("handle", "?");
-                String txt = obj(rec, "value").optString("text", "");
-                if (txt.length() > 120) {
-                    txt = txt.substring(0, 117) + "...";
-                }
-                return "[quote @" + who + ": " + txt + "]";
-            }
-            if (recType.endsWith("#viewNotFound") || recType.endsWith("#viewDetached")) {
-                return "[quoted post unavailable]";
-            }
-            if (recType.endsWith("#viewBlocked")) {
-                return "[quoted post blocked]";
-            }
-            if (recType.endsWith("#generatorView")) {
-                return "[feed: " + rec.optString("displayName", "?") + "]";
-            }
-            if (recType.endsWith("#listView")) {
-                return "[list: " + rec.optString("name", "?") + "]";
-            }
-            if (recType.endsWith("#starterPackViewBasic")) {
-                return "[starter pack: " + obj(rec, "record").optString("name", "?") + "]";
-            }
-            return "[embedded record]";
-        }
-        return null;
-    }
-
-    /** Normalises the two shapes of record embeds to {"$type":"quote","record":...}. */
-    private static JSONObject wrapRecord(JSONObject recordEmbed) {
-        if (recordEmbed == null) {
-            return null;
-        }
-        JSONObject w = new JSONObject();
-        try {
-            w.put("$type", "quote");
-            w.put("record", obj(recordEmbed, "record"));
-        } catch (org.json.JSONException ignored) {
-            return null;
-        }
-        return w;
-    }
-
-    private static String join(String a, String b) {
-        if (a == null) {
-            return b;
-        }
-        return b == null ? a : a + " " + b;
-    }
-
-    private static int arrayLength(JSONObject o, String key) {
-        JSONArray a = o.optJSONArray(key);
-        return a == null ? 0 : a.length();
     }
 
     static JSONObject obj(JSONObject o, String key) {
