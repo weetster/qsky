@@ -26,6 +26,8 @@ public final class FeedItem {
     /** Root of the thread this post replies to, or null if it's not a reply. */
     public final String rootUri;
     public final String rootCid;
+    /** The author's DID ("" for placeholders); opens their profile. */
+    public final String authorDid;
     public final String authorHandle;
     public final String authorName;
     public final String text;
@@ -41,6 +43,8 @@ public final class FeedItem {
     public final boolean replyDisabled;
     /** Handle of the account that reposted it into the timeline, or null. */
     public final String repostedBy;
+    /** Pinned to the top of its author's profile (author feeds with pins only). */
+    public final boolean pinned;
     /** Handle of the parent post's author if this is a reply ("" if unknown), or null. */
     public final String replyTo;
     /** Pictures, video poster, link card and quoted post. Never null. */
@@ -53,7 +57,8 @@ public final class FeedItem {
     /** A note rather than a post: only {@link #text} (and maybe {@link #uri}) is set. */
     public final boolean placeholder;
 
-    private FeedItem(JSONObject post, String repostedBy, String replyTo, int depth, boolean focused) {
+    private FeedItem(JSONObject post, String repostedBy, boolean pinned, String replyTo, int depth,
+            boolean focused) {
         if (post == null) {
             post = new JSONObject();
         }
@@ -66,6 +71,7 @@ public final class FeedItem {
         cid = post.optString("cid", "");
         rootUri = root.optString("uri", null);
         rootCid = root.optString("cid", null);
+        authorDid = author.optString("did", "");
         authorHandle = author.optString("handle", "?");
         authorName = author.optString("displayName", "").trim();
         text = record.optString("text", "");
@@ -77,6 +83,7 @@ public final class FeedItem {
         viewerRepost = viewer.optString("repost", null);
         replyDisabled = viewer.optBoolean("replyDisabled", false);
         this.repostedBy = repostedBy;
+        this.pinned = pinned;
         this.replyTo = replyTo;
         embed = PostEmbed.parse(post.optJSONObject("embed"));
         this.depth = depth;
@@ -89,6 +96,7 @@ public final class FeedItem {
         cid = "";
         rootUri = null;
         rootCid = null;
+        authorDid = "";
         authorHandle = "";
         authorName = "";
         text = note;
@@ -98,6 +106,7 @@ public final class FeedItem {
         likeCount = 0;
         replyDisabled = false;
         repostedBy = null;
+        pinned = false;
         replyTo = null;
         embed = PostEmbed.NONE;
         this.depth = depth;
@@ -110,9 +119,13 @@ public final class FeedItem {
         JSONObject post = feedViewPost.optJSONObject("post");
 
         String repostedBy = null;
+        boolean pinned = false;
         JSONObject reason = feedViewPost.optJSONObject("reason");
-        if (reason != null && "app.bsky.feed.defs#reasonRepost".equals(reason.optString("$type"))) {
+        String reasonType = reason != null ? reason.optString("$type") : "";
+        if ("app.bsky.feed.defs#reasonRepost".equals(reasonType)) {
             repostedBy = obj(reason, "by").optString("handle", null);
+        } else if ("app.bsky.feed.defs#reasonPin".equals(reasonType)) {
+            pinned = true;
         }
 
         String replyTo = null;
@@ -123,12 +136,12 @@ public final class FeedItem {
         if (replyTo == null && obj(post, "record").has("reply")) {
             replyTo = "";
         }
-        return new FeedItem(post, repostedBy, replyTo, 0, false);
+        return new FeedItem(post, repostedBy, pinned, replyTo, 0, false);
     }
 
     /** A post (postView) in a thread. {@code replyTo} is shown above it if not null. */
     public static FeedItem threadPost(JSONObject postView, String replyTo, int depth, boolean focused) {
-        return new FeedItem(postView, null, replyTo, depth, focused);
+        return new FeedItem(postView, null, false, replyTo, depth, focused);
     }
 
     /** A note row. {@code uri} is the post to open when it's chosen, or null. */

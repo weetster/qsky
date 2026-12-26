@@ -14,6 +14,8 @@ import app.qsky.QSkyApp;
 import app.qsky.R;
 import app.qsky.atproto.FeedItem;
 import app.qsky.atproto.Posting;
+import app.qsky.atproto.Session;
+import app.qsky.atproto.SessionStore;
 import app.qsky.atproto.SessionExpiredException;
 import app.qsky.util.Background;
 
@@ -24,7 +26,7 @@ import app.qsky.util.Background;
  * row with the post's URI is updated.
  *
  * Keys (handled by the activities): C new post, E reply, I images, L like,
- * S repost.
+ * S repost, U the author's profile, Y your own profile.
  */
 final class PostActions {
 
@@ -61,6 +63,21 @@ final class PostActions {
     void viewImages(FeedItem item) {
         if (item != null && !item.placeholder) {
             ImageViewerActivity.openFor(activity, item);
+        }
+    }
+
+    /** Opens the profile of the post's author. */
+    void openProfile(FeedItem item) {
+        if (item != null && !item.placeholder && item.authorDid.length() > 0) {
+            ProfileActivity.open(activity, item.authorDid, item.authorHandle);
+        }
+    }
+
+    /** Opens the logged-in user's own profile. */
+    void openOwnProfile() {
+        Session s = new SessionStore(activity).load();
+        if (s != null) {
+            ProfileActivity.open(activity, s.did, s.handle);
         }
     }
 
@@ -193,6 +210,15 @@ final class PostActions {
                 @Override
                 public void run() {
                     ImageViewerActivity.openFor(activity, item);
+                }
+            });
+        }
+        if (item.authorDid.length() > 0) {
+            labels.add(activity.getString(R.string.action_profile, item.authorHandle));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    openProfile(item);
                 }
             });
         }

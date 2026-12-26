@@ -5,4 +5,5 @@
     <item name="menu_reply" type="id" />
     <item name="menu_camera" type="id" />
     <item name="menu_gallery" type="id" />
+    <item name="menu_filter" type="id" />
 </resources>

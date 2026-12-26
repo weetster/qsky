@@ -38,7 +38,8 @@ import app.qsky.util.ImageLoader;
  *
  * Keys: R refresh, T top, B bottom, Space / Shift+Space page down / up,
  * J / K next / previous post, M load more, Enter open the post's thread,
- * I view the post's images, C new post, E reply, L like, S repost.
+ * I view the post's images, C new post, E reply, L like, S repost,
+ * U the author's profile, Y your profile.
  * Long-press a post for the same actions. The menu turns images on or off.
  */
 public class TimelineActivity extends Activity {
@@ -332,24 +333,46 @@ public class TimelineActivity extends Activity {
                     loadMore();
                 }
                 return true;
+            default:
+                if (isPostKey(event.getKeyCode())) {
+                    if (event.getRepeatCount() == 0) {
+                        postKey(event.getKeyCode(), itemAt(ListKeys.current(list)));
+                    }
+                    return true;
+                }
+                return ListKeys.handle(list, adapter.getCount(), event);
+        }
+    }
+
+    /** Whether {@link #postKey} handles this key. */
+    static boolean isPostKey(int keyCode) {
+        switch (keyCode) {
             case KeyEvent.KEYCODE_C:
             case KeyEvent.KEYCODE_P:
             case KeyEvent.KEYCODE_E:
             case KeyEvent.KEYCODE_I:
             case KeyEvent.KEYCODE_L:
             case KeyEvent.KEYCODE_S:
-                if (event.getRepeatCount() == 0) {
-                    postKey(event.getKeyCode(), itemAt(ListKeys.current(list)));
-                }
+            case KeyEvent.KEYCODE_U:
+            case KeyEvent.KEYCODE_Y:
                 return true;
             default:
-                return ListKeys.handle(list, adapter.getCount(), event);
+                return false;
         }
     }
 
-    /** C new post, P photo post, E reply, I images, L like, S repost (on {@code item}, the current post). */
+    /**
+     * C new post, P photo post, E reply, I images, L like, S repost, U author's
+     * profile (on {@code item}, the current post), Y your profile.
+     */
     static void postKey(PostActions actions, int keyCode, FeedItem item) {
         switch (keyCode) {
+            case KeyEvent.KEYCODE_U:
+                actions.openProfile(item);
+                break;
+            case KeyEvent.KEYCODE_Y:
+                actions.openOwnProfile();
+                break;
             case KeyEvent.KEYCODE_I:
                 actions.viewImages(item);
                 break;
@@ -404,6 +427,10 @@ public class TimelineActivity extends Activity {
         }
         if (id == R.id.menu_compose) {
             actions.compose();
+            return true;
+        }
+        if (id == R.id.menu_profile) {
+            actions.openOwnProfile();
             return true;
         }
         if (id == R.id.menu_camera_post) {

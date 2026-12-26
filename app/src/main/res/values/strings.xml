@@ -23,12 +23,32 @@
     <string name="timeline_load_more">Load more (M)</string>
     <string name="timeline_end">End of timeline</string>
     <string name="timeline_empty">Your timeline is empty.</string>
-    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more · Enter open thread · I images · C new post · P photo post · E reply · L like · S repost</string>
+    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more · Enter open thread · I images · C new post · P photo post · E reply · L like · S repost · U author\'s profile · Y your profile</string>
 
     <string name="thread_title">Thread</string>
     <string name="thread_by">Post by @%1$s</string>
     <string name="thread_not_found">This post was deleted or can\'t be found.</string>
-    <string name="thread_keys">Enter open · I images · C new post · P photo post · E reply · L like · S repost · F focused post · R refresh · Backspace back</string>
+    <string name="thread_keys">Enter open · I images · C new post · P photo post · E reply · L like · S repost · U profile · F focused post · R refresh · Backspace back</string>
+
+    <string name="profile_title">Profile</string>
+    <string name="profile_keys">F posts/replies/media · Enter open · U profile · E reply · L like · S repost · R refresh · Backspace back</string>
+    <string name="profile_you">This is you</string>
+    <string name="profile_follows_you">Follows you</string>
+    <string name="profile_following">You follow</string>
+    <string name="profile_mutuals">You follow each other</string>
+    <string name="profile_muted">Muted</string>
+    <string name="profile_blocking">You block this account</string>
+    <string name="profile_blocked_by">This account blocks you</string>
+    <string name="profile_joined">joined %1$s</string>
+    <string name="profile_filter_posts">Posts</string>
+    <string name="profile_filter_replies">Posts and replies</string>
+    <string name="profile_filter_media">Media</string>
+    <string name="profile_showing">Showing: %1$s · F to switch</string>
+    <string name="profile_empty">No posts here.</string>
+    <string name="profile_end">End of posts</string>
+    <string name="profile_not_found">This account can\'t be found. It may have been deleted, deactivated or suspended.</string>
+    <string name="profile_feed_blocked">Posts aren\'t shown because of a block.</string>
+    <string name="profile_avatar">Profile picture</string>
 
     <string name="compose_title">New post</string>
     <string name="compose_reply_title">Reply to @%1$s</string>
@@ -67,6 +87,7 @@
 
     <string name="action_open">Open thread (Enter)</string>
     <string name="action_images">View images (I)</string>
+    <string name="action_profile">Profile of @%1$s (U)</string>
     <string name="action_reply">Reply (E)</string>
     <string name="action_like">Like (L)</string>
     <string name="action_unlike">Unlike (L)</string>
@@ -79,6 +100,8 @@
 
     <string name="menu_compose">New post (C)</string>
     <string name="menu_camera_post">Photo post (P)</string>
+    <string name="menu_profile">Your profile (Y)</string>
+    <string name="menu_filter">Posts / replies / media (F)</string>
     <string name="menu_reply">Reply (E)</string>
     <string name="menu_refresh">Refresh (R)</string>
     <string name="menu_hide_images">Hide images</string>

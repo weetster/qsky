@@ -157,6 +157,8 @@ final class PostAdapter extends BaseAdapter {
         boolean indentShowsParent = item.depth > 0 && item.depth <= MAX_INDENT;
         if (item.repostedBy != null) {
             context = "Reposted by @" + item.repostedBy;
+        } else if (item.pinned) {
+            context = "Pinned";
         } else if (item.replyTo != null && !indentShowsParent) {
             context = item.replyTo.length() > 0 ? "Reply to @" + item.replyTo : "Reply";
         }

@@ -173,6 +173,36 @@ camera returns nothing or only a tiny picture, tell me what QSky's message
 says: BB10's camera may not save where QSky asks it to, and there's a
 fallback for that.
 
+**Step 6: profiles — built, not yet tried on the Q10.**
+
+- **U** on a post (in the timeline, a thread or a profile), or **Profile of
+  @handle** in the long-press menu, opens the author's profile. **Y**, or
+  **Your profile** in the timeline menu, opens your own.
+- The top of the profile shows the avatar (the CDN's small thumbnail), name,
+  handle, bio, follower / following / post counts and when the account
+  joined, plus how you relate to it: "Follows you", "You follow", "You
+  follow each other", "This is you", muted, or a block. It scrolls away with
+  the posts, so it doesn't take up the square screen.
+- Below it are the account's posts (`getAuthorFeed`, with the pinned post
+  first, marked "Pinned"), 30 at a time, loading more as you scroll (up to
+  600). **F** (or tapping the "Showing:" line) switches between **Posts**,
+  **Posts and replies** and **Media**.
+- If either side blocks the other, the profile still shows, with a note
+  instead of posts. A deleted, deactivated or suspended account says so.
+
+Profile keys: **F** posts / replies / media, **Enter** open thread, **U** the
+current post's author (for reposts; on the profile's own posts it jumps back
+to the top), **R** refresh, **M** load more, **Backspace** back, plus **C**,
+**P**, **E**, **I**, **L**, **S**, **Y** and **T** / **B** / **Space** /
+**Shift+Space** / **J** / **K** as in the timeline.
+
+Not yet: following and unfollowing, the banner image, opening `@mentions`
+from post text, and lists of followers.
+
+To check on the Q10: press **U** on a post and check the profile and its
+avatar; press **F** three times and check each view; open a profile with a
+pinned post; press **Y**; press **U** on a repost inside a profile.
+
 ### Current status (2026-11-14)
 
 - **The `tlstest` APK installs and runs on the Q10, and the planned TLS

@@ -33,7 +33,8 @@ import app.qsky.util.Background;
  * indented by depth. Choosing another post opens its thread on top.
  *
  * Keys: Enter open post, I view the post's images, R refresh, F back to the focused post,
- * Backspace back, C new post, E reply, L like, S repost, plus T / B /
+ * Backspace back, C new post, E reply, L like, S repost, U the author's
+ * profile, Y your profile, plus T / B /
  * Space / Shift+Space / J / K as in the timeline. Long-press for the same
  * actions; the menu's Reply answers the focused post.
  */
@@ -221,18 +222,14 @@ public class ThreadActivity extends Activity {
                     finish();
                 }
                 return true;
-            case KeyEvent.KEYCODE_C:
-            case KeyEvent.KEYCODE_P:
-            case KeyEvent.KEYCODE_E:
-            case KeyEvent.KEYCODE_I:
-            case KeyEvent.KEYCODE_L:
-            case KeyEvent.KEYCODE_S:
-                if (event.getRepeatCount() == 0) {
-                    TimelineActivity.postKey(actions, event.getKeyCode(),
-                            itemAt(ListKeys.current(list)));
-                }
-                return true;
             default:
+                if (TimelineActivity.isPostKey(event.getKeyCode())) {
+                    if (event.getRepeatCount() == 0) {
+                        TimelineActivity.postKey(actions, event.getKeyCode(),
+                                itemAt(ListKeys.current(list)));
+                    }
+                    return true;
+                }
                 return ListKeys.handle(list, adapter.getCount(), event);
         }
     }
