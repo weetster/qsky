@@ -183,7 +183,7 @@ final class PostAdapter extends BaseAdapter {
         h.header.setText(header);
 
         h.body.setTextSize(item.focused ? 17 : 15);
-        h.body.setText(item.text);
+        h.body.setText(LinkText.style(this.context, item.text, item.spans));
         h.body.setVisibility(item.text.length() > 0 ? View.VISIBLE : View.GONE);
         bindEmbed(h, item, contentWidth);
         SpannableStringBuilder counts = new SpannableStringBuilder();
@@ -269,6 +269,7 @@ final class PostAdapter extends BaseAdapter {
             context = (TextView) v.findViewById(R.id.context);
             header = (TextView) v.findViewById(R.id.header);
             body = (TextView) v.findViewById(R.id.body);
+            LinkText.makeTouchable(body);
             images = (ImageGrid) v.findViewById(R.id.images);
             embedRow = v.findViewById(R.id.embed_row);
             embedThumb = (ImageView) v.findViewById(R.id.embed_thumb);

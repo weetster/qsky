@@ -173,35 +173,57 @@ camera returns nothing or only a tiny picture, tell me what QSky's message
 says: BB10's camera may not save where QSky asks it to, and there's a
 fallback for that.
 
-**Step 6: profiles — built, not yet tried on the Q10.**
+**Step 6: profiles, follows, mentions and links — built, not yet tried on
+the Q10.**
 
 - **U** on a post (in the timeline, a thread or a profile), or **Profile of
   @handle** in the long-press menu, opens the author's profile. **Y**, or
   **Your profile** in the timeline menu, opens your own.
-- The top of the profile shows the avatar (the CDN's small thumbnail), name,
-  handle, bio, follower / following / post counts and when the account
-  joined, plus how you relate to it: "Follows you", "You follow", "You
-  follow each other", "This is you", muted, or a block. It scrolls away with
-  the posts, so it doesn't take up the square screen.
+- The top of the profile shows the banner, avatar (the CDN's small
+  thumbnail), name, handle, bio, follower / following / post counts and when
+  the account joined, plus how you relate to it: "Follows you", "You follow",
+  "You follow each other", "This is you", muted, or a block. It scrolls away
+  with the posts, so it doesn't take up the square screen. Tap the avatar or
+  banner (or press **I** with the header on screen) to see them full size.
+  The banner is decoded at screen width (about 340 KB in the image cache) and
+  hidden, like all pictures, by **Hide images**.
 - Below it are the account's posts (`getAuthorFeed`, with the pinned post
   first, marked "Pinned"), 30 at a time, loading more as you scroll (up to
-  600). **F** (or tapping the "Showing:" line) switches between **Posts**,
+  600). **V** (or tapping the "Showing:" line) switches between **Posts**,
   **Posts and replies** and **Media**.
+- **Follow / unfollow:** **F**, the **Follow** / **Following** button, or the
+  menu. It writes or deletes an `app.bsky.graph.follow` record, shows at once,
+  and is rolled back if the server says no. Unfollowing with the button asks
+  first; **F** doesn't, but says how to undo it.
+- **Followers and following:** **W** / **G**, or tap the counts. The list
+  shows each account's avatar, name, handle, relation and two lines of bio,
+  50 at a time (up to 1000). **Enter** opens a profile, **F** follows or
+  unfollows the selected account, long-press gives both.
+- **Mentions and links** in post text (from the post's rich-text facets, with
+  UTF-8 byte offsets converted to Java's UTF-16) are blue and tappable: a
+  mention opens the profile, a link the browser. **O** lists a post's
+  mentions and links, its link card and the quoted post's author, so it all
+  works without touch (also in the long-press menu). In a bio, `@handles` and
+  `https://` links are found by pattern (bios carry no facets); **O** with the
+  header on screen lists them. Tags are coloured but don't open anything yet.
 - If either side blocks the other, the profile still shows, with a note
   instead of posts. A deleted, deactivated or suspended account says so.
 
-Profile keys: **F** posts / replies / media, **Enter** open thread, **U** the
-current post's author (for reposts; on the profile's own posts it jumps back
-to the top), **R** refresh, **M** load more, **Backspace** back, plus **C**,
-**P**, **E**, **I**, **L**, **S**, **Y** and **T** / **B** / **Space** /
-**Shift+Space** / **J** / **K** as in the timeline.
+Profile keys: **F** follow / unfollow, **V** posts / replies / media, **W**
+followers, **G** following, **Enter** open thread, **O** mentions and links,
+**U** the current post's author (for reposts; on the profile's own posts it
+jumps back to the top), **R** refresh, **M** load more, **Backspace** back,
+plus **C**, **P**, **E**, **I**, **L**, **S**, **Y** and **T** / **B** /
+**Space** / **Shift+Space** / **J** / **K** as in the timeline. **O** works in
+the timeline and threads too.
 
-Not yet: following and unfollowing, the banner image, opening `@mentions`
-from post text, and lists of followers.
-
-To check on the Q10: press **U** on a post and check the profile and its
-avatar; press **F** three times and check each view; open a profile with a
-pinned post; press **Y**; press **U** on a repost inside a profile.
+To check on the Q10: press **U** on a post and check the profile, banner and
+avatar; press **V** three times and check each view; follow and unfollow
+someone with **F** and with the button, and check in the official app; press
+**W** and **G** and scroll the lists; tap an `@mention` and a link in a post,
+and check a tap elsewhere on the post still opens the thread and a long-press
+still gives the menu; press **O** on a post with a link card; press **Y**.
+If the browser doesn't open from a link, tell me.
 
 ### Current status (2026-11-14)
 

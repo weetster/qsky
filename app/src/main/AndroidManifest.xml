@@ -38,6 +38,11 @@
             android:configChanges="orientation|keyboard|keyboardHidden|screenSize" />
 
         <activity
+            android:name=".ui.PeopleActivity"
+            android:exported="false"
+            android:configChanges="orientation|keyboard|keyboardHidden|screenSize" />
+
+        <activity
             android:name=".ui.ImageViewerActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen"

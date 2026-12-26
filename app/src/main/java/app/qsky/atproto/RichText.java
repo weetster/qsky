@@ -59,6 +59,81 @@ public final class RichText {
         }
     }
 
+    /**
+     * Mentions, links and tags from a record's {@code facets}, as char ranges
+     * of {@code text}, in order and not overlapping. Values: a mention's DID,
+     * a link's URI, a tag (no "#"). Facets with byte offsets that don't land
+     * on character boundaries are skipped.
+     */
+    public static List<Span> fromFacets(String text, JSONArray facets) {
+        List<Span> spans = new ArrayList<Span>();
+        if (text == null || facets == null || facets.length() == 0) {
+            return spans;
+        }
+        // charAt[b] = the char index that starts at UTF-8 byte b, or -1.
+        int bytes = utf8Length(text, 0, text.length());
+        int[] charAt = new int[bytes + 1];
+        java.util.Arrays.fill(charAt, -1);
+        int b = 0;
+        for (int i = 0; i < text.length(); i++) {
+            charAt[b] = i;
+            char c = text.charAt(i);
+            boolean pair = Character.isHighSurrogate(c) && i + 1 < text.length()
+                    && Character.isLowSurrogate(text.charAt(i + 1));
+            b += utf8Length(text, i, pair ? i + 2 : i + 1);
+            if (pair) {
+                i++;
+            }
+        }
+        charAt[bytes] = text.length();
+
+        for (int f = 0; f < facets.length(); f++) {
+            JSONObject facet = facets.optJSONObject(f);
+            JSONObject index = facet != null ? facet.optJSONObject("index") : null;
+            JSONArray features = facet != null ? facet.optJSONArray("features") : null;
+            if (index == null || features == null) {
+                continue;
+            }
+            int bs = index.optInt("byteStart", -1);
+            int be = index.optInt("byteEnd", -1);
+            if (bs < 0 || be <= bs || be > bytes || charAt[bs] < 0 || charAt[be] < 0) {
+                continue;
+            }
+            int start = charAt[bs];
+            int end = charAt[be];
+            for (int k = 0; k < features.length(); k++) {
+                JSONObject feat = features.optJSONObject(k);
+                if (feat == null) {
+                    continue;
+                }
+                String type = feat.optString("$type", "");
+                String value = null;
+                String kind = null;
+                if (type.endsWith("#mention")) {
+                    kind = MENTION;
+                    value = feat.optString("did", "");
+                } else if (type.endsWith("#link")) {
+                    kind = LINK;
+                    value = feat.optString("uri", "");
+                } else if (type.endsWith("#tag")) {
+                    kind = TAG;
+                    value = feat.optString("tag", "");
+                }
+                if (kind != null && value.length() > 0 && !overlaps(spans, start, end)) {
+                    spans.add(new Span(start, end, kind, value));
+                    break;
+                }
+            }
+        }
+        java.util.Collections.sort(spans, new java.util.Comparator<Span>() {
+            @Override
+            public int compare(Span a, Span b) {
+                return a.start - b.start;
+            }
+        });
+        return spans;
+    }
+
     /** User-perceived characters, as Bluesky counts them for the 300 limit. */
     public static int graphemeLength(String text) {
         BreakIterator it = BreakIterator.getCharacterInstance(Locale.US);

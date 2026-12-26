@@ -31,6 +31,8 @@ public final class FeedItem {
     public final String authorHandle;
     public final String authorName;
     public final String text;
+    /** Mentions (DIDs), links and tags in {@link #text}, from the record's facets. Never null. */
+    public final List<RichText.Span> spans;
     /** ISO 8601; indexedAt, since createdAt is client-supplied and can be anything. */
     public final String indexedAt;
     public int replyCount;
@@ -75,6 +77,7 @@ public final class FeedItem {
         authorHandle = author.optString("handle", "?");
         authorName = author.optString("displayName", "").trim();
         text = record.optString("text", "");
+        spans = RichText.fromFacets(text, record.optJSONArray("facets"));
         indexedAt = post.optString("indexedAt", record.optString("createdAt", ""));
         replyCount = post.optInt("replyCount", 0);
         repostCount = post.optInt("repostCount", 0);
@@ -100,6 +103,7 @@ public final class FeedItem {
         authorHandle = "";
         authorName = "";
         text = note;
+        spans = new ArrayList<RichText.Span>();
         indexedAt = "";
         replyCount = 0;
         repostCount = 0;

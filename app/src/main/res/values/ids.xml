@@ -6,4 +6,9 @@
     <item name="menu_camera" type="id" />
     <item name="menu_gallery" type="id" />
     <item name="menu_filter" type="id" />
+    <item name="menu_follow" type="id" />
+    <item name="menu_followers" type="id" />
+    <item name="menu_following" type="id" />
+    <!-- View tag: the link span a touch started on. -->
+    <item name="link_pressed" type="id" />
 </resources>

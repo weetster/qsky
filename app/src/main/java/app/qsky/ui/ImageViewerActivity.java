@@ -67,6 +67,15 @@ public class ImageViewerActivity extends Activity {
             full[i] = img.fullsize != null ? img.fullsize : img.thumb;
             alts[i] = img.alt;
         }
+        openUrls(context, full, alts, start);
+    }
+
+    /** Opens the viewer on images by URL ({@code alts} may hold "" for none). */
+    static void openUrls(Context context, String[] full, String[] alts, int start) {
+        int n = full.length;
+        if (n == 0) {
+            return;
+        }
         context.startActivity(new Intent(context, ImageViewerActivity.class)
                 .putExtra(EXTRA_FULL, full)
                 .putExtra(EXTRA_ALT, alts)

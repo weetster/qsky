@@ -23,15 +23,37 @@
     <string name="timeline_load_more">Load more (M)</string>
     <string name="timeline_end">End of timeline</string>
     <string name="timeline_empty">Your timeline is empty.</string>
-    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more · Enter open thread · I images · C new post · P photo post · E reply · L like · S repost · U author\'s profile · Y your profile</string>
+    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more · Enter open thread · I images · C new post · P photo post · E reply · L like · S repost · U author\'s profile · Y your profile · O links</string>
 
     <string name="thread_title">Thread</string>
     <string name="thread_by">Post by @%1$s</string>
     <string name="thread_not_found">This post was deleted or can\'t be found.</string>
-    <string name="thread_keys">Enter open · I images · C new post · P photo post · E reply · L like · S repost · U profile · F focused post · R refresh · Backspace back</string>
+    <string name="thread_keys">Enter open · I images · C new post · P photo post · E reply · L like · S repost · U profile · O links · F focused post · R refresh · Backspace back</string>
 
     <string name="profile_title">Profile</string>
-    <string name="profile_keys">F posts/replies/media · Enter open · U profile · E reply · L like · S repost · R refresh · Backspace back</string>
+    <string name="profile_keys">F follow · V posts/replies/media · W followers · G following · Enter open · O links · U profile · E reply · L like · S repost · R refresh · Backspace back</string>
+    <string name="profile_banner">Banner</string>
+    <string name="profile_follow_button">Follow</string>
+    <string name="profile_unfollow_button">Following</string>
+    <string name="profile_unfollow">Unfollow</string>
+    <string name="unfollow_confirm">Unfollow @%1$s?</string>
+    <string name="followed">Following @%1$s</string>
+    <string name="unfollowed">Unfollowed @%1$s. Press F to follow again.</string>
+    <string name="follow_self">That\'s you.</string>
+    <string name="follow_blocked">You can\'t follow or unfollow while there\'s a block.</string>
+
+    <string name="people_followers">Followers of @%1$s</string>
+    <string name="people_follows">Accounts @%1$s follows</string>
+    <string name="people_keys">Enter open profile · F follow/unfollow · R refresh · M load more · Backspace back</string>
+    <string name="people_empty">No one here yet.</string>
+    <string name="people_end">End of list</string>
+    <string name="people_open">Open profile (Enter)</string>
+
+    <string name="link_choose">Open</string>
+    <string name="link_none">No mentions or links here.</string>
+    <string name="link_card">Link card: %1$s</string>
+    <string name="link_quoted">@%1$s (quoted post)</string>
+    <string name="link_no_browser">No browser was found to open the link.</string>
     <string name="profile_you">This is you</string>
     <string name="profile_follows_you">Follows you</string>
     <string name="profile_following">You follow</string>
@@ -43,7 +65,7 @@
     <string name="profile_filter_posts">Posts</string>
     <string name="profile_filter_replies">Posts and replies</string>
     <string name="profile_filter_media">Media</string>
-    <string name="profile_showing">Showing: %1$s · F to switch</string>
+    <string name="profile_showing">Showing: %1$s · V to switch</string>
     <string name="profile_empty">No posts here.</string>
     <string name="profile_end">End of posts</string>
     <string name="profile_not_found">This account can\'t be found. It may have been deleted, deactivated or suspended.</string>
@@ -88,6 +110,7 @@
     <string name="action_open">Open thread (Enter)</string>
     <string name="action_images">View images (I)</string>
     <string name="action_profile">Profile of @%1$s (U)</string>
+    <string name="action_links">Mentions and links (O)</string>
     <string name="action_reply">Reply (E)</string>
     <string name="action_like">Like (L)</string>
     <string name="action_unlike">Unlike (L)</string>
@@ -101,7 +124,11 @@
     <string name="menu_compose">New post (C)</string>
     <string name="menu_camera_post">Photo post (P)</string>
     <string name="menu_profile">Your profile (Y)</string>
-    <string name="menu_filter">Posts / replies / media (F)</string>
+    <string name="menu_filter">Posts / replies / media (V)</string>
+    <string name="menu_follow">Follow (F)</string>
+    <string name="menu_unfollow">Unfollow (F)</string>
+    <string name="menu_followers">Followers (W)</string>
+    <string name="menu_following">Following (G)</string>
     <string name="menu_reply">Reply (E)</string>
     <string name="menu_refresh">Refresh (R)</string>
     <string name="menu_hide_images">Hide images</string>

@@ -37,7 +37,7 @@ public final class PostEmbed {
     }
 
     static final PostEmbed NONE = new PostEmbed(Collections.<Image>emptyList(), false, null, null,
-            null, Collections.<Image>emptyList());
+            null, Collections.<Image>emptyList(), null, null, null);
 
     /** The post's own pictures, or a one-item list with the video poster. */
     public final List<Image> images;
@@ -51,9 +51,18 @@ public final class PostEmbed {
     public final String cardThumb;
     /** The quoted post's pictures, for the viewer. */
     public final List<Image> quoteImages;
+    /** The link card's URL, or null. */
+    public final String linkUri;
+    /** The quoted post's author, or null if there's no (visible) quoted post. */
+    public final String quoteAuthorDid;
+    public final String quoteAuthorHandle;
 
     private PostEmbed(List<Image> images, boolean video, String mediaSummary, String cardSummary,
-            String cardThumb, List<Image> quoteImages) {
+            String cardThumb, List<Image> quoteImages, String linkUri, String quoteAuthorDid,
+            String quoteAuthorHandle) {
+        this.linkUri = linkUri;
+        this.quoteAuthorDid = quoteAuthorDid;
+        this.quoteAuthorHandle = quoteAuthorHandle;
         this.images = images;
         this.video = video;
         this.mediaSummary = mediaSummary;
@@ -85,7 +94,10 @@ public final class PostEmbed {
         boolean video;
         String mediaSummary;
         String link;
+        String linkUri;
         String linkThumb;
+        String quoteDid;
+        String quoteHandle;
         String quote;
         String quoteThumb;
         List<Image> quoteImages = Collections.emptyList();
@@ -116,6 +128,7 @@ public final class PostEmbed {
                 String title = ext.optString("title", "").trim();
                 link = "[link: " + (title.length() > 0 ? title : ext.optString("uri", "")) + "]";
                 linkThumb = str(ext, "thumb");
+                linkUri = str(ext, "uri");
             } else if (type.startsWith("app.bsky.embed.recordWithMedia")) {
                 JSONObject media = embed.optJSONObject("media");
                 if (media != null) {
@@ -132,6 +145,8 @@ public final class PostEmbed {
             String recType = rec.optString("$type", "");
             if (recType.endsWith("#viewRecord")) {
                 String who = FeedItem.obj(rec, "author").optString("handle", "?");
+                quoteDid = str(FeedItem.obj(rec, "author"), "did");
+                quoteHandle = who;
                 String txt = FeedItem.obj(rec, "value").optString("text", "");
                 if (txt.length() > 120) {
                     txt = txt.substring(0, 117) + "...";
@@ -191,7 +206,7 @@ public final class PostEmbed {
                 return NONE;
             }
             return new PostEmbed(imgs, video, mediaSummary, card, thumb,
-                    Collections.unmodifiableList(quoteImages));
+                    Collections.unmodifiableList(quoteImages), linkUri, quoteDid, quoteHandle);
         }
     }
 

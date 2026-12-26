@@ -24,6 +24,7 @@ public final class Posting {
     public static final String POST = "app.bsky.feed.post";
     public static final String LIKE = "app.bsky.feed.like";
     public static final String REPOST = "app.bsky.feed.repost";
+    public static final String FOLLOW = "app.bsky.graph.follow";
 
     /** Where a reply goes: the post answered and the root of its thread. */
     public static final class ReplyRef {
@@ -189,7 +190,27 @@ public final class Posting {
         return subjectRecord(REPOST, uri, cid);
     }
 
-    /** Deletes a like or repost record by its URI. */
+    /** Follows the account; returns the follow record's URI (needed to unfollow). */
+    public String follow(String did) throws IOException {
+        if (did == null || !did.startsWith("did:")) {
+            throw new IllegalArgumentException("Not a DID: " + did);
+        }
+        try {
+            JSONObject record = new JSONObject();
+            record.put("$type", FOLLOW);
+            record.put("subject", did);
+            record.put("createdAt", Times.nowIso());
+            String created = client.createRecord(FOLLOW, record).optString("uri", "");
+            if (created.length() == 0) {
+                throw new IOException("The server didn't return the new record");
+            }
+            return created;
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Deletes a like, repost or follow record by its URI. */
     public void undo(String recordUri) throws IOException {
         client.deleteRecord(recordUri);
     }

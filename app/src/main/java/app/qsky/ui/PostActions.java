@@ -26,7 +26,7 @@ import app.qsky.util.Background;
  * row with the post's URI is updated.
  *
  * Keys (handled by the activities): C new post, E reply, I images, L like,
- * S repost, U the author's profile, Y your own profile.
+ * S repost, U the author's profile, Y your own profile, O mentions and links.
  */
 final class PostActions {
 
@@ -78,6 +78,13 @@ final class PostActions {
         Session s = new SessionStore(activity).load();
         if (s != null) {
             ProfileActivity.open(activity, s.did, s.handle);
+        }
+    }
+
+    /** The O key: the post's mentions and links, to open one. */
+    void openLinks(FeedItem item) {
+        if (item != null && !item.placeholder) {
+            LinkText.choose(activity, LinkText.choices(activity, item));
         }
     }
 
@@ -219,6 +226,15 @@ final class PostActions {
                 @Override
                 public void run() {
                     openProfile(item);
+                }
+            });
+        }
+        if (!LinkText.choices(activity, item).isEmpty()) {
+            labels.add(activity.getString(R.string.action_links));
+            actions.add(new Runnable() {
+                @Override
+                public void run() {
+                    openLinks(item);
                 }
             });
         }

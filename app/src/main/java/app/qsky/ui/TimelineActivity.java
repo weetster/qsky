@@ -39,7 +39,7 @@ import app.qsky.util.ImageLoader;
  * Keys: R refresh, T top, B bottom, Space / Shift+Space page down / up,
  * J / K next / previous post, M load more, Enter open the post's thread,
  * I view the post's images, C new post, E reply, L like, S repost,
- * U the author's profile, Y your profile.
+ * U the author's profile, Y your profile, O open a mention or link.
  * Long-press a post for the same actions. The menu turns images on or off.
  */
 public class TimelineActivity extends Activity {
@@ -355,6 +355,7 @@ public class TimelineActivity extends Activity {
             case KeyEvent.KEYCODE_S:
             case KeyEvent.KEYCODE_U:
             case KeyEvent.KEYCODE_Y:
+            case KeyEvent.KEYCODE_O:
                 return true;
             default:
                 return false;
@@ -363,7 +364,7 @@ public class TimelineActivity extends Activity {
 
     /**
      * C new post, P photo post, E reply, I images, L like, S repost, U author's
-     * profile (on {@code item}, the current post), Y your profile.
+     * profile, O mentions and links (on {@code item}, the current post), Y your profile.
      */
     static void postKey(PostActions actions, int keyCode, FeedItem item) {
         switch (keyCode) {
@@ -372,6 +373,9 @@ public class TimelineActivity extends Activity {
                 break;
             case KeyEvent.KEYCODE_Y:
                 actions.openOwnProfile();
+                break;
+            case KeyEvent.KEYCODE_O:
+                actions.openLinks(item);
                 break;
             case KeyEvent.KEYCODE_I:
                 actions.viewImages(item);

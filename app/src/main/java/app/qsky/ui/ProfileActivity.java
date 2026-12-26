@@ -1,15 +1,20 @@
 package app.qsky.ui;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -31,9 +36,8 @@ import app.qsky.R;
 import app.qsky.atproto.BskyClient;
 import app.qsky.atproto.FeedItem;
 import app.qsky.atproto.Profile;
-import app.qsky.atproto.Session;
+import app.qsky.atproto.RichText;
 import app.qsky.atproto.SessionExpiredException;
-import app.qsky.atproto.SessionStore;
 import app.qsky.atproto.XrpcException;
 import app.qsky.util.Background;
 import app.qsky.util.ImageLoader;
@@ -45,10 +49,12 @@ import app.qsky.util.Times;
  * ({@code app.bsky.feed.getAuthorFeed}, pinned post first). The header
  * scrolls with the posts so the 720x720 screen isn't half header.
  *
- * Keys: F switch posts / posts and replies / media, Enter open thread,
- * U the current post's author (for reposts), R refresh, M load more,
- * Backspace back, plus C / P / E / I / L / S / Y and T / B / Space /
- * Shift+Space / J / K as in the timeline.
+ * Keys: F follow / unfollow, V switch posts / posts and replies / media,
+ * W followers, G following, Enter open thread, U the current post's author
+ * (for reposts), R refresh, M load more, Backspace back, plus C / P / E /
+ * I / L / S / O / Y and T / B / Space / Shift+Space / J / K as in the
+ * timeline. With the header at the top of the screen, I shows the avatar
+ * and banner full size and O lists the bio's mentions and links.
  */
 public class ProfileActivity extends Activity {
 
@@ -58,7 +64,7 @@ public class ProfileActivity extends Activity {
     private static final int PAGE_SIZE = 30;
     private static final int MAX_ITEMS = 600;
 
-    /** getAuthorFeed filters, in the order F cycles through them. */
+    /** getAuthorFeed filters, in the order V cycles through them. */
     private static final String[] FILTERS = {
             "posts_and_author_threads", "posts_with_replies", "posts_with_media"};
     private static final int[] FILTER_NAMES = {
@@ -74,6 +80,8 @@ public class ProfileActivity extends Activity {
     private ProgressBar progress;
     private ListView list;
     private View header;
+    private ImageView banner;
+    private Button followButton;
     private ImageView avatar;
     private TextView name;
     private TextView handle;
@@ -84,7 +92,10 @@ public class ProfileActivity extends Activity {
     private TextView footer;
     private PostAdapter adapter;
     private PostActions actions;
+    private FollowActions follows;
     private int avatarSize;
+    private int bannerWidth;
+    private int bannerHeight;
 
     private Profile profile;
     private int filter;
@@ -118,8 +129,15 @@ public class ProfileActivity extends Activity {
             return;
         }
         handleHint = getIntent().getStringExtra(EXTRA_HANDLE);
-        Session s = new SessionStore(this).load();
-        ownDid = s != null ? s.did : "";
+        follows = new FollowActions(this, new FollowActions.Changed() {
+            @Override
+            public void changed(Profile p) {
+                if (p == profile) {
+                    showProfile(p);
+                }
+            }
+        });
+        ownDid = follows.ownDid();
 
         setContentView(R.layout.activity_timeline);
         title = (TextView) findViewById(R.id.title);
@@ -130,14 +148,39 @@ public class ProfileActivity extends Activity {
         title.setText(handleHint != null ? "@" + handleHint : getString(R.string.profile_title));
         subtitle.setText(R.string.profile_keys);
         avatarSize = Math.round(64 * getResources().getDisplayMetrics().density);
+        bannerWidth = getResources().getDisplayMetrics().widthPixels;
+        bannerHeight = bannerWidth / 3;
 
         header = getLayoutInflater().inflate(R.layout.profile_header, list, false);
+        banner = (ImageView) header.findViewById(R.id.banner);
+        banner.getLayoutParams().height = bannerHeight;
+        banner.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                viewPictures(1);
+            }
+        });
+        followButton = (Button) header.findViewById(R.id.follow);
+        followButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showFollowMenu();
+            }
+        });
         avatar = (ImageView) header.findViewById(R.id.avatar);
+        avatar.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                viewPictures(0);
+            }
+        });
         name = (TextView) header.findViewById(R.id.name);
         handle = (TextView) header.findViewById(R.id.handle);
         relation = (TextView) header.findViewById(R.id.relation);
         description = (TextView) header.findViewById(R.id.description);
         stats = (TextView) header.findViewById(R.id.stats);
+        LinkText.makeTouchable(description);
+        LinkText.makeTouchable(stats);
         filterLabel = (TextView) header.findViewById(R.id.filter);
         filterLabel.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -352,19 +395,40 @@ public class ProfileActivity extends Activity {
         name.setText(p.displayName.length() > 0 ? p.displayName : p.handle);
         handle.setText("@" + p.handle);
 
-        String rel = relationText(p);
+        String rel = relationText(this, p, ownDid);
         relation.setText(rel);
         relation.setVisibility(rel != null ? View.VISIBLE : View.GONE);
         relation.setTextColor(getResources().getColor(p.blocking || p.blockedBy
                 ? R.color.warning : R.color.accent));
 
-        description.setText(p.description);
+        description.setText(LinkText.style(this, p.description, RichText.detect(p.description)));
         description.setVisibility(p.description.length() > 0 ? View.VISIBLE : View.GONE);
 
-        StringBuilder sb = new StringBuilder();
-        sb.append(count(p.followers, "follower", "followers")).append(" · ")
-                .append(String.format(Locale.US, "%,d", p.follows)).append(" following · ")
-                .append(count(p.posts, "post", "posts"));
+        boolean canFollow = p.canFollow(ownDid);
+        followButton.setVisibility(canFollow ? View.VISIBLE : View.GONE);
+        followButton.setText(p.following != null ? R.string.profile_unfollow_button
+                : R.string.profile_follow_button);
+        invalidateOptionsMenu();
+
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        int start = sb.length();
+        sb.append(count(p.followers, "follower", "followers"));
+        sb.setSpan(LinkText.action(this, new Runnable() {
+            @Override
+            public void run() {
+                openPeople(true);
+            }
+        }), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(" · ");
+        start = sb.length();
+        sb.append(String.format(Locale.US, "%,d", p.follows)).append(" following");
+        sb.setSpan(LinkText.action(this, new Runnable() {
+            @Override
+            public void run() {
+                openPeople(false);
+            }
+        }), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(" · ").append(count(p.posts, "post", "posts"));
         long joined = Times.parseIso(p.createdAt);
         if (joined != 0) {
             sb.append(" · ").append(getString(R.string.profile_joined,
@@ -374,23 +438,24 @@ public class ProfileActivity extends Activity {
         bindAvatar();
     }
 
-    private String relationText(Profile p) {
+    /** "Follows you", "You follow each other", a block, etc., or null if nothing to say. */
+    static String relationText(Context c, Profile p, String ownDid) {
         List<String> parts = new ArrayList<String>();
         if (p.did.equals(ownDid)) {
-            parts.add(getString(R.string.profile_you));
+            parts.add(c.getString(R.string.profile_you));
         } else if (p.blocking) {
-            parts.add(getString(R.string.profile_blocking));
+            parts.add(c.getString(R.string.profile_blocking));
         } else if (p.blockedBy) {
-            parts.add(getString(R.string.profile_blocked_by));
+            parts.add(c.getString(R.string.profile_blocked_by));
         } else if (p.following != null && p.followedBy) {
-            parts.add(getString(R.string.profile_mutuals));
+            parts.add(c.getString(R.string.profile_mutuals));
         } else if (p.following != null) {
-            parts.add(getString(R.string.profile_following));
+            parts.add(c.getString(R.string.profile_following));
         } else if (p.followedBy) {
-            parts.add(getString(R.string.profile_follows_you));
+            parts.add(c.getString(R.string.profile_follows_you));
         }
         if (p.muted) {
-            parts.add(getString(R.string.profile_muted));
+            parts.add(c.getString(R.string.profile_muted));
         }
         if (parts.isEmpty()) {
             return null;
@@ -404,6 +469,14 @@ public class ProfileActivity extends Activity {
 
     private void bindAvatar() {
         ImageLoader loader = ImageLoader.get(this);
+        if (profile != null && profile.banner != null && Prefs.showImages(this)) {
+            banner.setVisibility(View.VISIBLE);
+            loader.load(banner, profile.banner, bannerWidth, bannerHeight, true, null);
+        } else {
+            loader.cancel(banner);
+            banner.setImageDrawable(null);
+            banner.setVisibility(View.GONE);
+        }
         if (profile != null && profile.avatar != null && Prefs.showImages(this)) {
             avatar.setVisibility(View.VISIBLE);
             loader.load(avatar, profile.avatar, avatarSize, avatarSize, true, null);
@@ -413,6 +486,56 @@ public class ProfileActivity extends Activity {
             avatar.setVisibility(profile != null && profile.avatar == null
                     && Prefs.showImages(this) ? View.VISIBLE : View.GONE);
         }
+    }
+
+    /** Shows the avatar (0) and banner (1) full size, starting at {@code start}. */
+    private void viewPictures(int start) {
+        if (profile == null) {
+            return;
+        }
+        List<String> urls = new ArrayList<String>();
+        if (profile.avatarFull != null) {
+            urls.add(profile.avatarFull);
+        } else if (start > 0) {
+            start--;
+        }
+        if (profile.banner != null) {
+            urls.add(profile.banner);
+        }
+        if (urls.isEmpty()) {
+            Toast.makeText(this, R.string.images_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] alts = new String[urls.size()];
+        java.util.Arrays.fill(alts, "");
+        ImageViewerActivity.openUrls(this, urls.toArray(new String[urls.size()]), alts, start);
+    }
+
+    private void openPeople(boolean followers) {
+        if (profile != null) {
+            PeopleActivity.open(this, profile.did, profile.handle, followers);
+        }
+    }
+
+    private void showFollowMenu() {
+        if (profile == null) {
+            return;
+        }
+        if (profile.following == null || !profile.canFollow(ownDid)) {
+            follows.toggle(profile);
+            return;
+        }
+        // Unfollowing by touch asks first; the F key doesn't (it toasts how to undo).
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.unfollow_confirm, profile.handle))
+                .setPositiveButton(R.string.profile_unfollow, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        follows.toggle(profile);
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private static String count(int n, String one, String many) {
@@ -506,7 +629,36 @@ public class ProfileActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_F:
                 if (first) {
+                    follows.toggle(profile);
+                }
+                return true;
+            case KeyEvent.KEYCODE_V:
+                if (first) {
                     nextFilter();
+                }
+                return true;
+            case KeyEvent.KEYCODE_W:
+                if (first) {
+                    openPeople(true);
+                }
+                return true;
+            case KeyEvent.KEYCODE_G:
+                if (first) {
+                    openPeople(false);
+                }
+                return true;
+            case KeyEvent.KEYCODE_I:
+            case KeyEvent.KEYCODE_O:
+                if (first) {
+                    FeedItem item = itemAt(ListKeys.current(list));
+                    if (item != null) {
+                        TimelineActivity.postKey(actions, key, item);
+                    } else if (key == KeyEvent.KEYCODE_I) {
+                        viewPictures(0);
+                    } else if (profile != null) {
+                        LinkText.choose(this, LinkText.choices(profile.description,
+                                RichText.detect(profile.description)));
+                    }
                 }
                 return true;
             case KeyEvent.KEYCODE_DEL:
@@ -549,10 +701,19 @@ public class ProfileActivity extends Activity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
+        if (profile != null && profile.canFollow(ownDid)) {
+            menu.add(Menu.NONE, R.id.menu_follow, Menu.NONE, profile.following != null
+                    ? R.string.menu_unfollow : R.string.menu_follow)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        }
         menu.add(Menu.NONE, R.id.menu_filter, Menu.NONE, R.string.menu_filter)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         menu.add(Menu.NONE, R.id.menu_refresh, Menu.NONE, R.string.menu_refresh)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        menu.add(Menu.NONE, R.id.menu_followers, Menu.NONE, R.string.menu_followers)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, R.id.menu_following, Menu.NONE, R.string.menu_following)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         menu.add(Menu.NONE, R.id.menu_compose, Menu.NONE, R.string.menu_compose)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         if (!actor.equals(ownDid)) {
@@ -565,6 +726,18 @@ public class ProfileActivity extends Activity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.menu_follow) {
+            showFollowMenu();
+            return true;
+        }
+        if (id == R.id.menu_followers) {
+            openPeople(true);
+            return true;
+        }
+        if (id == R.id.menu_following) {
+            openPeople(false);
+            return true;
+        }
         if (id == R.id.menu_filter) {
             nextFilter();
             return true;
