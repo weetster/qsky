@@ -52,6 +52,11 @@ final class PostActions {
         ComposeActivity.newPost(activity, REQUEST_COMPOSE);
     }
 
+    /** A new post that opens the camera first. */
+    void cameraPost() {
+        ComposeActivity.cameraPost(activity, REQUEST_COMPOSE);
+    }
+
     /** Opens the post's pictures (or its quoted post's) full screen. */
     void viewImages(FeedItem item) {
         if (item != null && !item.placeholder) {

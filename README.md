@@ -44,8 +44,8 @@ client. So far it can:
 
 Timeline keys: **R** refresh, **T** top, **B** bottom, **Space** /
 **Shift+Space** page down / up, **J** / **K** next / previous post, **M** load
-more, **Enter** open the post's thread, **C** new post, **E** reply, **L**
-like, **S** repost (see step 4). On the login screen, **Enter** in the
+more, **Enter** open the post's thread, **C** new post, **P** photo post (step
+5b), **E** reply, **L** like, **S** repost (see step 4). On the login screen, **Enter** in the
 password field logs in.
 
 Still to check on the Q10: leave the app for a few hours (the access token
@@ -63,7 +63,7 @@ parents):
   "N more replies" row opens that post's thread. Deleted and blocked posts
   show as grey notes. A thread is capped at 400 rows.
 
-Thread keys: **Enter** open post, **E** reply, **L** like, **S** repost,
+Thread keys: **Enter** open post, **C** new post, **P** photo post, **E** reply, **L** like, **S** repost,
 **F** back to the focused post, **R** refresh, **Backspace** back, plus
 **T** / **B** / **Space** / **Shift+Space** / **J** / **K** as in the
 timeline. Keys act on the post at the top of the
@@ -106,8 +106,8 @@ runtime eats it, use the Post button and tell me). Grapheme counting uses
 Android 4.2's `BreakIterator`, which may count newer emoji sequences (like
 👨‍👩‍👧) as more than one, so the counter could be stricter than Bluesky.
 
-**Step 5a: image thumbnails — working on the Q10** (confirmed 2026-11-23). Posting
-images is step 5b, not started.
+**Step 5a: image thumbnails — working on the Q10** (confirmed 2026-11-23).
+Posting images is step 5b, below.
 
 - Posts show their pictures as thumbnails: one picture at its own shape
   (kept between a wide strip and 60% of the width tall), two or three side
@@ -137,6 +137,41 @@ post, stutter, or a crash; open a thread with pictures; press **I** on a
 post with 4 pictures and step through them with alt text; open a quote of a
 post with a picture; try **Hide images**, then **Show images**. If the app
 gets slow or closes after long scrolling, tell me (memory).
+
+**Step 5b: posting pictures — built, not yet tried on the Q10.**
+
+- **Photo post** (**P** in the timeline or a thread, or the menu) opens the
+  camera straight away. Take the picture, and the compose screen opens with it
+  attached and the cursor in the text field. Type a caption (or don't) and
+  press **Alt+Enter**. Cancelling the camera goes back to where you were.
+- In the compose screen, **Camera** and **Photo** in the action bar add up to
+  four pictures, to a new post or a reply. A post with pictures doesn't need
+  any text.
+- Tap a thumbnail to add **alt text** (an **ALT** badge shows it has some) or
+  to remove the picture.
+- Before uploading, each picture is resized to at most 1600 px on the long
+  side, turned upright from its EXIF orientation, and saved as a JPEG under
+  Bluesky's 1 MB limit (quality is lowered, then the size, until it fits).
+  Re-encoding removes all EXIF data, **including GPS location**. Animated GIFs
+  become still pictures.
+- Pictures upload one by one with `com.atproto.repo.uploadBlob` (the button
+  shows "Uploading 1 of 2…"), then the post is created with an
+  `app.bsky.embed.images` embed carrying the alt text and aspect ratio.
+- Camera photos are saved to `Pictures/QSky/` and added to the gallery, so you
+  keep them. The resized copies go in the app's private cache and are deleted
+  when the compose screen closes.
+- The app now asks for storage access (`WRITE_EXTERNAL_STORAGE`) to save
+  camera photos and read picked ones.
+
+To check on the Q10: press **P**, take a photo, add a caption and post it;
+check it shows the right way up and the right shape in the official app. Post
+four pictures from **Photo** with alt text on one, and check the alt text in
+the official app. Reply with a picture. Press **P** and cancel the camera.
+Rotate the phone while in the camera, then take the photo, and check it's
+still attached (Android may close QSky while the camera is open). If the
+camera returns nothing or only a tiny picture, tell me what QSky's message
+says: BB10's camera may not save where QSky asks it to, and there's a
+fallback for that.
 
 ### Current status (2026-11-14)
 
@@ -432,7 +467,7 @@ Unauthenticated reads can use `https://public.api.bsky.app`.
 app/                          QSky app (module, package app.qsky)
   src/main/java/app/qsky/atproto/  XRPC client, session, login/refresh, feed and thread parsing
   src/main/java/app/qsky/ui/       Login, timeline and thread screens
-  src/main/java/app/qsky/util/     Background thread helper, time formatting
+  src/main/java/app/qsky/util/     Background thread, time formatting, image loading and resizing
 net/                          Shared networking (library module, app.qsky.net)
   src/main/java/app/qsky/net/      OkHttp + Conscrypt client, TLS 1.2, trust roots
   src/main/assets/certs/           Bundled root certificates (PEM)

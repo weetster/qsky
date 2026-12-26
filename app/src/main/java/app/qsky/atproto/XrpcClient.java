@@ -58,6 +58,14 @@ public final class XrpcClient {
         return execute(rb, bearer);
     }
 
+    /** POST {@code nsid} with raw bytes as the body (for uploadBlob). */
+    public JSONObject upload(String service, String nsid, byte[] data, String contentType,
+            String bearer) throws IOException {
+        RequestBody rbody = RequestBody.create(MediaType.parse(contentType), data);
+        Request.Builder rb = new Request.Builder().url(xrpcUrl(service, nsid)).post(rbody);
+        return execute(rb, bearer);
+    }
+
     private static HttpUrl xrpcUrl(String service, String nsid) throws IOException {
         HttpUrl base = HttpUrl.parse(service);
         if (base == null || !base.isHttps()) {

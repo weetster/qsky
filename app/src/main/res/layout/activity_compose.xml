@@ -28,6 +28,21 @@
         android:scrollbars="vertical"
         android:textSize="16sp" />
 
+    <HorizontalScrollView
+        android:id="@+id/attachments_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/attachments"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
     <TextView
         android:id="@+id/status"
         android:layout_width="match_parent"

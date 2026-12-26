@@ -3,4 +3,6 @@
     <!-- Menu items added in code. -->
     <item name="menu_send" type="id" />
     <item name="menu_reply" type="id" />
+    <item name="menu_camera" type="id" />
+    <item name="menu_gallery" type="id" />
 </resources>

@@ -137,6 +137,30 @@ public final class BskyClient {
     }
 
     /**
+     * {@code com.atproto.repo.uploadBlob}: uploads {@code data} to the PDS
+     * and returns the blob reference to put in a record.
+     */
+    public JSONObject uploadBlob(byte[] data, String mimeType) throws IOException {
+        final String nsid = "com.atproto.repo.uploadBlob";
+        Session s = requireSession();
+        JSONObject resp;
+        try {
+            resp = xrpc.upload(s.pdsUrl, nsid, data, mimeType, s.accessJwt);
+        } catch (XrpcException e) {
+            if (!isExpiredAccess(e)) {
+                throw e;
+            }
+            s = refresh(s);
+            resp = xrpc.upload(s.pdsUrl, nsid, data, mimeType, s.accessJwt);
+        }
+        JSONObject blob = resp.optJSONObject("blob");
+        if (blob == null) {
+            throw new IOException("The server didn't return the uploaded image");
+        }
+        return blob;
+    }
+
+    /**
      * {@code com.atproto.identity.resolveHandle}: the DID for a handle, or
      * null if the handle doesn't resolve.
      */

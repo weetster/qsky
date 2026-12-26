@@ -9,6 +9,10 @@
         android:title="@string/menu_compose"
         android:showAsAction="ifRoom" />
     <item
+        android:id="@+id/menu_camera_post"
+        android:title="@string/menu_camera_post"
+        android:showAsAction="never" />
+    <item
         android:id="@+id/menu_images"
         android:title="@string/menu_hide_images"
         android:showAsAction="never" />

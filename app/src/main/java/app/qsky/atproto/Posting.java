@@ -1,6 +1,10 @@
 package app.qsky.atproto;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +48,30 @@ public final class Posting {
         }
     }
 
+    /** Bluesky allows up to four pictures in a post. */
+    public static final int MAX_IMAGES = 4;
+    private static final String EMBED_IMAGES = "app.bsky.embed.images";
+
+    /** A prepared JPEG to attach, with its alt text and size in pixels. */
+    public static final class Image {
+        public final File file;
+        public final String alt;
+        public final int width;
+        public final int height;
+
+        public Image(File file, String alt, int width, int height) {
+            this.file = file;
+            this.alt = alt == null ? "" : alt;
+            this.width = width;
+            this.height = height;
+        }
+    }
+
+    /** Told (on the background thread) before each picture uploads. */
+    public interface Progress {
+        void uploading(int index, int count);
+    }
+
     private final BskyClient client;
 
     public Posting(BskyClient client) {
@@ -52,7 +80,12 @@ public final class Posting {
 
     /** Text the post would be rejected for, or null if its length is fine. */
     public static String checkLength(String text) {
-        if (text.trim().length() == 0) {
+        return checkLength(text, false);
+    }
+
+    /** As {@link #checkLength(String)}; a post with pictures may have no text. */
+    public static String checkLength(String text, boolean hasImages) {
+        if (text.trim().length() == 0 && !hasImages) {
             return "Write something first.";
         }
         int graphemes = RichText.graphemeLength(text);
@@ -71,8 +104,21 @@ public final class Posting {
      * post's at:// URI.
      */
     public String publish(String text, ReplyRef reply) throws IOException {
+        return publish(text, reply, Collections.<Image>emptyList(), null);
+    }
+
+    /**
+     * As {@link #publish(String, ReplyRef)}, with up to four pictures. The
+     * pictures upload first, one by one; the post is only created once they
+     * have all gone up.
+     */
+    public String publish(String text, ReplyRef reply, List<Image> images, Progress progress)
+            throws IOException {
+        if (images.size() > MAX_IMAGES) {
+            throw new IOException("At most " + MAX_IMAGES + " pictures per post.");
+        }
         text = trimEnd(text);
-        String problem = checkLength(text);
+        String problem = checkLength(text, !images.isEmpty());
         if (problem != null) {
             throw new IOException(problem);
         }
@@ -82,6 +128,28 @@ public final class Posting {
             String did = client.resolveHandle(handle);
             if (did != null) {
                 dids.put(handle, did);
+            }
+        }
+        JSONArray uploaded = new JSONArray();
+        for (int i = 0; i < images.size(); i++) {
+            if (progress != null) {
+                progress.uploading(i, images.size());
+            }
+            Image img = images.get(i);
+            JSONObject blob = client.uploadBlob(readFile(img.file), "image/jpeg");
+            try {
+                JSONObject entry = new JSONObject();
+                entry.put("image", blob);
+                entry.put("alt", img.alt);
+                if (img.width > 0 && img.height > 0) {
+                    JSONObject ratio = new JSONObject();
+                    ratio.put("width", img.width);
+                    ratio.put("height", img.height);
+                    entry.put("aspectRatio", ratio);
+                }
+                uploaded.put(entry);
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
             }
         }
         try {
@@ -98,6 +166,12 @@ public final class Posting {
                 r.put("root", strongRef(reply.rootUri, reply.rootCid));
                 r.put("parent", strongRef(reply.parentUri, reply.parentCid));
                 record.put("reply", r);
+            }
+            if (uploaded.length() > 0) {
+                JSONObject embed = new JSONObject();
+                embed.put("$type", EMBED_IMAGES);
+                embed.put("images", uploaded);
+                record.put("embed", embed);
             }
             return client.createRecord(POST, record).optString("uri", "");
         } catch (JSONException e) {
@@ -144,6 +218,28 @@ public final class Posting {
         o.put("uri", uri);
         o.put("cid", cid);
         return o;
+    }
+
+    private static byte[] readFile(File file) throws IOException {
+        long len = file.length();
+        if (len <= 0 || len > 1000000) {
+            throw new IOException("A picture is missing or too large to upload.");
+        }
+        byte[] data = new byte[(int) len];
+        InputStream in = new FileInputStream(file);
+        try {
+            int off = 0;
+            while (off < data.length) {
+                int n = in.read(data, off, data.length - off);
+                if (n < 0) {
+                    throw new IOException("A picture file was cut short.");
+                }
+                off += n;
+            }
+        } finally {
+            in.close();
+        }
+        return data;
     }
 
     private static String trimEnd(String s) {

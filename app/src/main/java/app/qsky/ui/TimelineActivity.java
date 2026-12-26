@@ -333,6 +333,7 @@ public class TimelineActivity extends Activity {
                 }
                 return true;
             case KeyEvent.KEYCODE_C:
+            case KeyEvent.KEYCODE_P:
             case KeyEvent.KEYCODE_E:
             case KeyEvent.KEYCODE_I:
             case KeyEvent.KEYCODE_L:
@@ -346,7 +347,7 @@ public class TimelineActivity extends Activity {
         }
     }
 
-    /** C new post, E reply, I images, L like, S repost (on {@code item}, the current post). */
+    /** C new post, P photo post, E reply, I images, L like, S repost (on {@code item}, the current post). */
     static void postKey(PostActions actions, int keyCode, FeedItem item) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_I:
@@ -354,6 +355,9 @@ public class TimelineActivity extends Activity {
                 break;
             case KeyEvent.KEYCODE_C:
                 actions.compose();
+                break;
+            case KeyEvent.KEYCODE_P:
+                actions.cameraPost();
                 break;
             case KeyEvent.KEYCODE_E:
                 actions.reply(item);
@@ -400,6 +404,10 @@ public class TimelineActivity extends Activity {
         }
         if (id == R.id.menu_compose) {
             actions.compose();
+            return true;
+        }
+        if (id == R.id.menu_camera_post) {
+            actions.cameraPost();
             return true;
         }
         if (id == R.id.menu_images) {

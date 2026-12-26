@@ -222,6 +222,7 @@ public class ThreadActivity extends Activity {
                 }
                 return true;
             case KeyEvent.KEYCODE_C:
+            case KeyEvent.KEYCODE_P:
             case KeyEvent.KEYCODE_E:
             case KeyEvent.KEYCODE_I:
             case KeyEvent.KEYCODE_L:
@@ -246,6 +247,8 @@ public class ThreadActivity extends Activity {
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         menu.add(Menu.NONE, R.id.menu_compose, Menu.NONE, R.string.menu_compose)
                 .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        menu.add(Menu.NONE, R.id.menu_camera_post, Menu.NONE, R.string.menu_camera_post)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         return true;
     }
 
@@ -262,6 +265,10 @@ public class ThreadActivity extends Activity {
         }
         if (item.getItemId() == R.id.menu_compose) {
             actions.compose();
+            return true;
+        }
+        if (item.getItemId() == R.id.menu_camera_post) {
+            actions.cameraPost();
             return true;
         }
         return super.onOptionsItemSelected(item);

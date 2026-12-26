@@ -23,12 +23,12 @@
     <string name="timeline_load_more">Load more (M)</string>
     <string name="timeline_end">End of timeline</string>
     <string name="timeline_empty">Your timeline is empty.</string>
-    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more · Enter open thread · I images · C new post · E reply · L like · S repost</string>
+    <string name="timeline_keys">R refresh · T top · B bottom · Space page down · Shift+Space page up · J/K next/previous · M load more · Enter open thread · I images · C new post · P photo post · E reply · L like · S repost</string>
 
     <string name="thread_title">Thread</string>
     <string name="thread_by">Post by @%1$s</string>
     <string name="thread_not_found">This post was deleted or can\'t be found.</string>
-    <string name="thread_keys">Enter open · I images · E reply · L like · S repost · F focused post · R refresh · Backspace back</string>
+    <string name="thread_keys">Enter open · I images · C new post · P photo post · E reply · L like · S repost · F focused post · R refresh · Backspace back</string>
 
     <string name="compose_title">New post</string>
     <string name="compose_reply_title">Reply to @%1$s</string>
@@ -44,6 +44,24 @@
     <string name="compose_failed">Couldn\'t post: %1$s</string>
     <string name="compose_timeout">The server took too long to answer. The post may have gone through: check your profile or the thread before posting again.</string>
     <string name="compose_session_expired">Your session has expired, so this wasn\'t posted. Copy your text, then go back and log in again.</string>
+    <string name="compose_camera">Camera</string>
+    <string name="compose_gallery">Photo</string>
+    <string name="compose_max_images">Bluesky allows up to 4 pictures in a post.</string>
+    <string name="compose_no_camera">No camera app was found.</string>
+    <string name="compose_no_gallery">No app was found to pick a picture.</string>
+    <string name="compose_camera_failed">The camera didn\'t return a picture. Try Photo to pick it from the camera roll.</string>
+    <string name="compose_camera_small">The camera only returned a small preview, so that\'s what will be posted.</string>
+    <string name="compose_preparing">Preparing picture…</string>
+    <string name="compose_image_failed">Couldn\'t add that picture: %1$s</string>
+    <string name="compose_uploading">Uploading %1$d of %2$d…</string>
+    <string name="compose_image_menu_alt">Alt text</string>
+    <string name="compose_image_menu_remove">Remove</string>
+    <string name="compose_alt_title">Describe this picture</string>
+    <string name="compose_alt_hint">Alt text for people who can\'t see it</string>
+    <string name="compose_alt_save">Save</string>
+    <string name="compose_alt_badge">ALT</string>
+    <string name="compose_image_desc">Picture %1$d. Tap for alt text or to remove.</string>
+    <string name="cancel">Cancel</string>
     <string name="posted">Posted</string>
     <string name="reply_posted">Reply posted</string>
 
@@ -60,6 +78,7 @@
     <string name="reply_disabled">The author has limited who can reply to this post.</string>
 
     <string name="menu_compose">New post (C)</string>
+    <string name="menu_camera_post">Photo post (P)</string>
     <string name="menu_reply">Reply (E)</string>
     <string name="menu_refresh">Refresh (R)</string>
     <string name="menu_hide_images">Hide images</string>
